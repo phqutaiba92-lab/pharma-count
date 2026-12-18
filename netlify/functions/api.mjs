@@ -108,7 +108,7 @@ export default async (req, context) => {
   } catch (e) {
     if (e instanceof HttpError) return json({ error: e.code, message: e.message, ...(e.extra || {}) }, e.status);
     console.error(e);
-    return json({ error: "server", message: "خطأ في الخادم، أعد المحاولة" }, 500);
+    return json({ error: "server", message: "خطأ في الخادم، أعد المحاولة", detail: String(e?.message || e).slice(0, 200) }, 500);
   }
 };
 

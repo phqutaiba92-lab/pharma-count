@@ -11,7 +11,7 @@ const toLatinDigits = (s) => String(s).replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥�
 const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, "");
 
 async function api(path, opts = {}) {
-  const init = { method: opts.method || "GET", headers: { "x-requested-with": "count-app" }, credentials: "same-origin", cache: "no-store" };
+  const init = { method: opts.method || "GET", headers: { "x-requested-with": "count-app" }, credentials: "same-origin", cache: opts.cache || "no-store" };
   if (opts.body !== undefined) {
     init.headers["content-type"] = "application/json";
     init.body = JSON.stringify(opts.body);

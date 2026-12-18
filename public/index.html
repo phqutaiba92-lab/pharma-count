@@ -283,7 +283,7 @@ $("#viewBtn").onclick = () => {
 
 async function tick() {
   try {
-    const d = await api("/public");
+    const d = await api("/public", { cache: "default" }); // let the shared CDN cache serve it
     CLOCK_SKEW = new Date(d.serverTime).getTime() - Date.now();
     $("#live").className = "live";
     $("#live span").textContent = "مباشر";
@@ -294,7 +294,7 @@ async function tick() {
   }
 }
 tick();
-setInterval(() => { if (!document.hidden) tick(); }, 4000);
+(function loop() { setTimeout(() => { if (!document.hidden) tick(); loop(); }, 4500 + Math.random() * 1500); })();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 </script>
 </body>

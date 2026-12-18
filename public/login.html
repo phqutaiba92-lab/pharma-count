@@ -344,7 +344,7 @@ function adminInit() {
 }
 
 async function loadCands() {
-  const d = await api("/public");
+  const d = await api("/public", { cache: "default" });
   $("#candForm").innerHTML = d.order.map((c) => `<label>تسلسل ${fmt(c.ballot)}</label><input type="text" data-cand="${c.id}" value="${esc(c.name)}" maxlength="60">`).join("");
 }
 
