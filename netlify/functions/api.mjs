@@ -43,7 +43,7 @@ export default async (req, context) => {
     if (m === "GET" && path === "/public")
       return json(await publicView(), 200, {
         "cache-control": "public, max-age=0, must-revalidate",
-        "netlify-cdn-cache-control": "public, durable, s-maxage=3, stale-while-revalidate=4",
+        "netlify-cdn-cache-control": "public, durable, s-maxage=10, stale-while-revalidate=10",
         "netlify-vary": "query",
       });
 

@@ -14,7 +14,7 @@
 <div class="notice">متابعة غير رسمية • الأرقام أولية وقابلة للتصحيح</div>
 <header class="top"><div class="wrap">
   <div class="logo" aria-hidden="true"></div>
-  <div><h1>متابعة فرز انتخابات نقيب صيادلة العراق</h1><div class="sub">النتائج تتحدّث تلقائياً أولاً بأول</div></div>
+  <div><h1>متابعة فرز انتخابات نقيب صيادلة العراق</h1><div class="sub">النتائج تتحدّث تلقائياً كل ١٥ ثانية تقريباً</div></div>
   <div class="spacer"></div>
 </div></header>
 
@@ -294,7 +294,8 @@ async function tick() {
   }
 }
 tick();
-(function loop() { setTimeout(() => { if (!document.hidden) tick(); loop(); }, 4500 + Math.random() * 1500); })();
+// light polling: every 15–20s, and only while the page is visible (keeps hosting usage low)
+(function loop() { setTimeout(() => { if (!document.hidden) tick(); loop(); }, 15000 + Math.random() * 5000); })();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 </script>
 </body>
