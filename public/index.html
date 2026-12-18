@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>متابعة فرز انتخابات نقيب صيادلة العراق</title>
+<meta name="description" content="متابعة غير رسمية لفرز انتخابات نقيب صيادلة العراق — الأرقام أولية وقابلة للتصحيح">
+<meta name="theme-color" content="#161616">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="brand.css"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="live.css">
+</head>
+<body>
+<div class="notice">متابعة غير رسمية • الأرقام أولية وقابلة للتصحيح</div>
+<header class="top"><div class="wrap">
+  <div class="logo" aria-hidden="true"></div>
+  <div><h1>متابعة فرز انتخابات نقيب صيادلة العراق</h1><div class="sub">النتائج تتحدّث تلقائياً أولاً بأول</div></div>
+  <div class="spacer"></div>
+</div></header>
+
+<main class="wrap">
+  <section class="summary4" aria-label="ملخص">
+    <div class="stat"><div class="k">مجموع الأصوات الواردة</div><div class="v" id="sTotal">—</div></div>
+    <div class="stat"><div class="k">المحافظات المُبلِّغة</div><div class="v" id="sProv">—</div><div class="muted" id="sFinal"></div></div>
+    <div class="stat"><div class="k">نسبة الفرز التقريبية</div><div class="v" id="sProg">—</div><div class="pbar"><i id="sProgBar"></i></div><div class="muted" id="sProgTxt"></div></div>
+    <div class="stat"><div class="k">آخر تحديث</div><div class="v small" id="sAgo">—</div><div class="muted" id="sTime"></div></div>
+  </section>
+
+  <div class="actions-row">
+    <span class="live" id="live"><i></i><span>مباشر</span></span>
+    <a class="btn dark sm" href="login.html">دخول الأدمن / ممثل المحافظة</a>
+  </div>
+
+  <section class="share panel" aria-label="توزيع الأصوات">
+    <div class="sharebar" id="shareBar"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="cards" id="cards" aria-live="polite"></section>
+  <p class="muted hint">👆 اضغط على أي مرشح لتشوف أصواته بكل محافظة. النسبة = أصوات المرشح ÷ مجموع الأصوات الواردة للمرشحين الأربعة (وليست نسبة المشاركة). ▲/▼ = تغيّر الترتيب مقارنةً بآخر تحديث غيّر الترتيب.</p>
+
+  <section class="panel feedbox">
+    <h2 style="margin:0 0 6px">⚡ آخر التحديثات</h2>
+    <ul class="feed" id="feed"><li class="muted">لا تحديثات بعد</li></ul>
+  </section>
+
+  <h2 id="provH">النتائج حسب المحافظة</h2>
+  <div class="ptools">
+    <div class="chips" id="chips">
+      <button data-f="all" class="on">الكل</button><button data-f="pre">أولية</button><button data-f="fin">نهائية</button><button data-f="none">لم ترد</button>
+    </div>
+    <div class="ptools-r">
+      <select id="sort" aria-label="ترتيب المحافظات">
+        <option value="default">الترتيب الافتراضي</option>
+        <option value="recent">آخر تحديث أولاً</option>
+        <option value="total">الأكثر أصواتاً</option>
+        <option value="progress">الأعلى نسبة فرز</option>
+        <option value="focus" disabled>أصوات المرشح المختار</option>
+      </select>
+      <button class="btn light sm" id="viewBtn">عرض الجدول</button>
+    </div>
+  </div>
+  <div class="focusbar hidden" id="focusBar"></div>
+  <div class="pgridwrap" id="pcards"></div>
+  <div class="tablebox hidden" id="tblbox"><table id="tbl"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+
+  <div class="note"><b>ملاحظة:</b> النتائج غير نهائية (فقط أولية) وستُعلن النتائج حين اكتمالها بصورة رسمية.</div>
+  <div class="foot">هذا الموقع مبادرة متابعة غير رسمية وليس صادراً عن نقابة صيادلة العراق ولا عن أي مرشح.
+    <div class="credit">تصميم الصيدلاني قتيبة اكرم <span dir="ltr">Qutaiba Akram</span><br>
+    <a href="https://www.instagram.com/phqut1" target="_blank" rel="noopener">Instagram: <span dir="ltr">@phqut1</span></a></div></div>
+</main>
+
+<script src="common.js"></script>
+<script>
+let D = null, lastV = -1, focus = null, filter = "all", sortBy = "default", view = "cards", seenFeed = null;
+const prevProv = {};
+const colorOf = (id) => `var(--${id})`;
+const nameOf = (id) => D.candidates.find((c) => c.id === id)?.name || id;
+
+// ---- number count-up ----
+function countTo(el, to) {
+  const from = Number(el.dataset.n ?? to);
+  el.dataset.n = to;
+  if (from === to) { el.textContent = fmt(to); return; }
+  const t0 = performance.now(), dur = 700;
+  el.classList.add(to > from ? "bumpup" : "bumpdown");
+  setTimeout(() => el.classList.remove("bumpup", "bumpdown"), 900);
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(Math.round(from + (to - from) * e));
+    if (k < 1 && el.dataset.n == to) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// ---- candidate cards with smooth re-ordering (FLIP) ----
+const cardEls = {};
+function renderCards() {
+  const box = $("#cards");
+  const first = {};
+  for (const id in cardEls) first[id] = cardEls[id].getBoundingClientRect().top;
+  const leader = D.candidates[0];
+  D.candidates.forEach((c, i) => {
+    let el = cardEls[c.id];
+    if (!el) {
+      el = document.createElement("article");
+      el.className = "card ccard";
+      el.tabIndex = 0;
+      el.style.setProperty("--cc", colorOf(c.id));
+      el.innerHTML = `<div class="row1"><div class="rank"></div><div><div class="name"></div><div class="ballot"></div></div><span class="move"></span></div>
+        <div class="num" data-n="0">٠</div><div class="pct"></div><div class="bar"><i></i></div><div class="gap"></div><div class="tie"></div>`;
+      el.addEventListener("click", () => setFocus(focus === c.id ? null : c.id));
+      el.addEventListener("keydown", (e) => { if (e.key === "Enter") setFocus(focus === c.id ? null : c.id); });
+      cardEls[c.id] = el;
+    }
+    const noVotes = D.grandTotal === 0;
+    el.querySelector(".rank").textContent = c.rank ? fmt(c.rank) : "–";
+    el.querySelector(".name").textContent = c.name;
+    el.querySelector(".ballot").textContent = `تسلسل ${fmt(c.ballot)}`;
+    const mv = el.querySelector(".move");
+    mv.className = "move " + (c.move === "up" ? "up" : c.move === "down" ? "down" : "");
+    mv.textContent = c.move === "up" ? `▲ صعد من ${fmt(c.prevRank)}` : c.move === "down" ? `▼ نزل من ${fmt(c.prevRank)}` : "";
+    countTo(el.querySelector(".num"), c.votes);
+    el.querySelector(".pct").textContent = noVotes ? "لم ترد أصوات بعد" : fmtPct(c.pct);
+    el.querySelector(".bar i").style.width = (noVotes ? 0 : c.pct) + "%";
+    let gap = "";
+    if (!noVotes && !c.tied) {
+      if (c.rank === 1) gap = `يتقدّم بفارق <b>${fmt(c.votes - D.candidates[1].votes)}</b> صوت`;
+      else gap = `خلف الأول بـ <b>${fmt(leader.votes - c.votes)}</b> صوت`;
+    }
+    el.querySelector(".gap").innerHTML = gap;
+    const tie = el.querySelector(".tie");
+    tie.textContent = c.tied && !noVotes ? `متعادل مع ${c.tiedWith.map(nameOf).join(" و ")}` : "";
+    tie.style.display = tie.textContent ? "" : "none";
+    el.classList.toggle("lead", c.rank === 1 && !c.tied && !noVotes);
+    el.classList.toggle("focused", focus === c.id);
+    el.classList.toggle("dim", !!focus && focus !== c.id);
+    box.appendChild(el); // reorders
+  });
+  for (const id in cardEls) {
+    if (first[id] === undefined) continue;
+    const dy = first[id] - cardEls[id].getBoundingClientRect().top;
+    if (Math.abs(dy) > 1) {
+      const el = cardEls[id];
+      el.style.transition = "none";
+      el.style.transform = `translateY(${dy}px)`;
+      requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = "transform .6s cubic-bezier(.2,.8,.2,1)"; el.style.transform = ""; }));
+    }
+  }
+}
+
+function renderShare() {
+  const byBallot = [...D.candidates].sort((a, b) => a.ballot - b.ballot);
+  $("#shareBar").innerHTML = D.grandTotal
+    ? byBallot.map((c) => `<i style="width:${c.pct}%;background:${colorOf(c.id)}" title="${esc(c.name)}">${c.pct >= 9 ? fmtPct(c.pct) : ""}</i>`).join("")
+    : `<span class="muted" style="padding:0 10px">بانتظار أول النتائج…</span>`;
+  $("#legend").innerHTML = byBallot.map((c) => `<button class="lg ${focus === c.id ? "on" : ""}" data-c="${c.id}"><i style="background:${colorOf(c.id)}"></i>${esc(c.name)}</button>`).join("");
+}
+
+function renderSummary() {
+  countTo($("#sTotal"), D.grandTotal);
+  $("#sProv").textContent = `${fmt(D.reportedCount)} / ${fmt(D.provinceCount)}`;
+  $("#sFinal").textContent = `منها ${fmt(D.finalCount)} أكملت الفرز`;
+  const withExp = D.provinces.filter((p) => p.expected);
+  const exp = withExp.reduce((a, p) => a + p.expected, 0);
+  const cnt = withExp.reduce((a, p) => a + (p.total || 0), 0);
+  const pr = exp ? Math.min(100, (cnt / exp) * 100) : 0;
+  $("#sProg").textContent = exp ? fmtPct(pr) : "—";
+  $("#sProgBar").style.width = pr + "%";
+  $("#sProgTxt").textContent = exp ? `${fmt(cnt)} من ${fmt(exp)}` : "";
+  $("#sAgo").dataset.ago = D.updatedAt || "";
+  $("#sAgo").textContent = D.updatedAt ? ago(D.updatedAt) : "لا تحديثات بعد";
+  $("#sTime").textContent = D.updatedAt ? fmtTime(D.updatedAt) + " بتوقيت بغداد" : "";
+}
+
+function renderFeed() {
+  const pn = (code) => D.provinces.find((p) => p.code === code)?.name || code;
+  const isNew = (e) => seenFeed && e.t > seenFeed;
+  $("#feed").innerHTML = D.feed.length ? D.feed.slice(0, 8).map((e) => {
+    let txt;
+    if (e.kind === "final") txt = `<b>${esc(pn(e.p))}</b> أكملت الفرز ✅ (نهائية)`;
+    else if (e.kind === "prelim") txt = `<b>${esc(pn(e.p))}</b> رجعت أولية`;
+    else {
+      const parts = Object.entries(e.d || {}).filter(([, d]) => d !== 0).map(([c, d]) => `<span class="dl" style="--cc:${colorOf(c)}">${esc(nameOf(c))} <b dir="ltr">${d > 0 ? "+" : "−"}${fmt(Math.abs(d))}</b></span>`).join(" ");
+      txt = `<b>${esc(pn(e.p))}</b>${e.kind === "first" ? " — أول نتائج: " : ": "}${parts || "تصحيح"}`;
+    }
+    return `<li class="${isNew(e) ? "new" : ""}"><span class="ft" data-ago="${e.t}">${ago(e.t)}</span><span>${txt}</span></li>`;
+  }).join("") : `<li class="muted">لا تحديثات بعد</li>`;
+  seenFeed = D.feed[0]?.t || seenFeed || "";
+}
+
+function provList() {
+  let list = D.provinces.map((p, i) => ({ ...p, i }));
+  if (filter === "pre") list = list.filter((p) => p.reported && !p.final);
+  if (filter === "fin") list = list.filter((p) => p.final);
+  if (filter === "none") list = list.filter((p) => !p.reported);
+  const prog = (p) => (p.expected && p.total != null ? p.total / p.expected : -1);
+  const s = {
+    default: (a, b) => a.i - b.i,
+    recent: (a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""),
+    total: (a, b) => (b.total ?? -1) - (a.total ?? -1),
+    progress: (a, b) => prog(b) - prog(a),
+    focus: (a, b) => (b.votes?.[focus] ?? -1) - (a.votes?.[focus] ?? -1),
+  }[sortBy];
+  return list.sort((a, b) => s(a, b) || a.i - b.i);
+}
+
+function renderProvinces() {
+  const order = D.order;
+  const list = provList();
+  // cards
+  $("#pcards").innerHTML = list.map((p) => {
+    const changed = prevProv[p.code] && prevProv[p.code] !== p.updatedAt;
+    const expTxt = p.expected ? `${fmt(p.total ?? 0)} من ${fmt(p.expected)}` : "";
+    const pr = p.expected && p.total != null ? Math.min(100, (p.total / p.expected) * 100) : null;
+    if (!p.reported) return `<div class="pc none"><div class="pch"><b>${esc(p.name)}</b><span class="st nr">لم ترد نتائج</span></div>
+      ${p.expected ? `<div class="muted" style="font-size:12.5px;margin-top:6px">مجموع المحافظة: ${fmt(p.expected)}</div>` : ""}</div>`;
+    const lead = Math.max(...order.map((c) => p.votes[c.id] || 0));
+    const leaders = order.filter((c) => (p.votes[c.id] || 0) === lead && lead > 0);
+    const leadTxt = leaders.length === 1 ? `يتقدّم: <b>${esc(leaders[0].name)}</b>` : leaders.length > 1 ? `تعادل في الصدارة` : "";
+    return `<div class="pc ${changed ? "flash" : ""} ${focus ? "focusmode" : ""}">
+      <div class="pch"><b>${esc(p.name)}</b>${p.final ? `<span class="st fin">نهائية</span>` : `<span class="st pre">أولية</span>`}<span class="ptot">المجموع <b>${fmt(p.total)}</b></span></div>
+      <div class="minibar">${order.map((c) => `<i style="width:${p.total ? ((p.votes[c.id] || 0) / p.total) * 100 : 0}%;background:${colorOf(c.id)}"></i>`).join("")}</div>
+      <div class="pgrid2">${order.map((c) => `<div class="${focus === c.id ? "hl" : focus ? "dim" : ""}"><span><i class="dot" style="background:${colorOf(c.id)}"></i>${esc(c.name)}</span><b>${fmt(p.votes[c.id] || 0)}</b>${focus === c.id && p.total ? `<em>${fmtPct(((p.votes[c.id] || 0) / p.total) * 100)}</em>` : ""}</div>`).join("")}</div>
+      <div class="pfoot"><span>${leadTxt}</span><span>آخر إرسال <b data-ago="${p.updatedAt}">${ago(p.updatedAt)}</b></span></div>
+      ${pr !== null ? `<div class="prog"><div class="pbar"><i style="width:${pr}%"></i></div><span>فُرز ${expTxt} (${fmtPct(pr)})</span></div>` : ""}
+    </div>`;
+  }).join("") || `<p class="muted">لا توجد محافظات بهذا التصنيف.</p>`;
+
+  // table
+  $("#tbl thead").innerHTML = `<tr><th class="prov">المحافظة</th>${order.map((c) => `<th class="${focus === c.id ? "hlc" : ""}"><i class="dot" style="background:${colorOf(c.id)}"></i>${esc(c.name)}</th>`).join("")}<th>المحسوب</th><th>مجموع المحافظة</th><th>المتبقي</th><th>الحالة</th><th>آخر إرسال</th></tr>`;
+  $("#tbl tbody").innerHTML = list.map((p) => {
+    const exp = p.expected ? fmt(p.expected) : "—";
+    if (!p.reported) return `<tr class="none"><td class="prov">${esc(p.name)}</td><td class="none" colspan="${order.length + 1}">لم ترد نتائج</td><td>${exp}</td><td>${exp}</td><td>—</td><td class="time">—</td></tr>`;
+    const changed = prevProv[p.code] && prevProv[p.code] !== p.updatedAt;
+    const rem = p.expected ? fmt(Math.max(0, p.expected - p.total)) : "—";
+    return `<tr class="${changed ? "flash" : ""}"><td class="prov">${esc(p.name)}</td>${order.map((c) => `<td class="${focus === c.id ? "hlc" : ""}">${fmt(p.votes[c.id] || 0)}</td>`).join("")}<td><b>${fmt(p.total)}</b></td><td>${exp}</td><td>${rem}</td><td>${p.final ? `<span class="st fin">نهائية</span>` : `<span class="st pre">أولية</span>`}</td><td class="time"><span data-ago="${p.updatedAt}">${ago(p.updatedAt)}</span></td></tr>`;
+  }).join("");
+  const tot = Object.fromEntries(D.candidates.map((c) => [c.id, c.votes]));
+  const expAll = D.provinces.reduce((a, p) => a + (p.expected || 0), 0);
+  $("#tbl tfoot").innerHTML = `<tr><td class="prov">المجموع</td>${order.map((c) => `<td>${fmt(tot[c.id])}</td>`).join("")}<td>${fmt(D.grandTotal)}</td><td>${fmt(expAll)}</td><td></td><td></td><td></td></tr>`;
+
+  // focus bar
+  const fb = $("#focusBar");
+  if (focus) {
+    const c = D.candidates.find((x) => x.id === focus);
+    fb.classList.remove("hidden");
+    fb.style.setProperty("--cc", colorOf(focus));
+    fb.innerHTML = `<span>تعرض أصوات <b>${esc(c.name)}</b> بكل محافظة • المجموع ${fmt(c.votes)}</span><button class="btn light sm" id="unfocus">إلغاء ✕</button>`;
+    $("#unfocus").onclick = () => setFocus(null);
+  } else fb.classList.add("hidden");
+}
+
+function renderAll() {
+  renderSummary(); renderShare(); renderCards(); renderFeed(); renderProvinces();
+  for (const p of D.provinces) prevProv[p.code] = p.updatedAt;
+}
+
+function setFocus(id) {
+  focus = id;
+  const opt = $('#sort option[value="focus"]');
+  opt.disabled = !id;
+  if (id) { sortBy = "focus"; $("#sort").value = "focus"; }
+  else if (sortBy === "focus") { sortBy = "default"; $("#sort").value = "default"; }
+  renderShare(); renderCards(); renderProvinces();
+  if (id) $("#provH").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+$("#legend").addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (b) setFocus(focus === b.dataset.c ? null : b.dataset.c); });
+$("#chips").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  filter = b.dataset.f;
+  document.querySelectorAll("#chips button").forEach((x) => x.classList.toggle("on", x === b));
+  renderProvinces();
+});
+$("#sort").onchange = () => { sortBy = $("#sort").value; renderProvinces(); };
+$("#viewBtn").onclick = () => {
+  view = view === "cards" ? "table" : "cards";
+  $("#pcards").classList.toggle("hidden", view !== "cards");
+  $("#tblbox").classList.toggle("hidden", view !== "table");
+  $("#viewBtn").textContent = view === "cards" ? "عرض الجدول" : "عرض البطاقات";
+};
+
+async function tick() {
+  try {
+    const d = await api("/public");
+    CLOCK_SKEW = new Date(d.serverTime).getTime() - Date.now();
+    $("#live").className = "live";
+    $("#live span").textContent = "مباشر";
+    if (d.v !== lastV) { D = d; lastV = d.v; renderAll(); }
+  } catch {
+    $("#live").className = "live off";
+    $("#live span").textContent = "إعادة الاتصال…";
+  }
+}
+tick();
+setInterval(() => { if (!document.hidden) tick(); }, 4000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+</script>
+</body>
+</html>

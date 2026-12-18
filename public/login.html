@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دخول — متابعة فرز انتخابات نقيب صيادلة العراق</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#161616">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="brand.css"><link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="notice">متابعة غير رسمية • الأرقام أولية وقابلة للتصحيح</div>
+<header class="top"><div class="wrap">
+  <div class="logo" aria-hidden="true"></div>
+  <div><h1 id="title">دخول الأدمن / ممثل المحافظة</h1><div class="sub" id="whoami">متابعة فرز انتخابات نقيب صيادلة العراق</div></div>
+  <div class="spacer"></div>
+  <button class="btn ghost sm hidden" id="logout">خروج</button>
+</div></header>
+
+<main class="wrap" id="main">
+  <!-- login -->
+  <section id="loginView" class="panel hidden" style="max-width:420px;margin:24px auto">
+    <form id="loginForm" autocomplete="on">
+      <label for="u">اسم المستخدم</label>
+      <input type="text" id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required>
+      <label for="p">كلمة المرور</label>
+      <input type="password" id="p" name="password" autocomplete="current-password" dir="ltr" required>
+      <div class="err" id="loginErr"></div>
+      <button class="btn" style="width:100%" id="loginBtn">دخول</button>
+    </form>
+    <p class="muted" style="text-align:center;margin-top:14px"><a href="./">← العودة لصفحة النتائج</a></p>
+  </section>
+
+  <!-- rep -->
+  <section id="repView" class="hidden"></section>
+
+  <!-- admin -->
+  <section id="adminView" class="hidden">
+    <div class="tabs" id="tabs">
+      <button data-t="accounts" class="on">الحسابات</button>
+      <button data-t="votes">تعديل الأصوات</button>
+      <button data-t="cands">أسماء المرشحين</button>
+      <button data-t="audit">سجل التدقيق</button>
+      <a class="btn light sm" href="./" target="_blank" style="flex:none">صفحة النتائج ↗</a>
+    </div>
+
+    <div id="t-accounts">
+      <div class="panel">
+        <h3 style="margin:0">إنشاء حساب ممثل محافظة</h3>
+        <label for="newProv">المحافظة</label>
+        <select id="newProv"></select>
+        <label for="newName">اسم الممثل (اختياري، داخلي فقط)</label>
+        <input type="text" id="newName" maxlength="60">
+        <div class="err" id="createErr"></div>
+        <button class="btn" id="createBtn">إنشاء حساب</button>
+      </div>
+      <div class="panel"><h3 style="margin:0 0 4px">الحسابات</h3><div id="users"><p class="muted">جارٍ التحميل…</p></div></div>
+    </div>
+
+    <div id="t-votes" class="hidden">
+      <div class="panel"><label for="admProv" style="margin-top:0">اختر المحافظة لتعديل أصواتها</label><select id="admProv"></select></div>
+      <div id="admBoard"></div>
+    </div>
+
+    <div id="t-cands" class="hidden">
+      <div class="panel"><h3 style="margin:0">أسماء العرض للمرشحين</h3><div id="candForm"></div>
+        <div class="err" id="candErr"></div><button class="btn" id="candSave">حفظ الأسماء</button></div>
+    </div>
+
+    <div id="t-audit" class="hidden">
+      <div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">سجل التدقيق (آخر ٣٠٠)</h3><button class="btn light sm" id="auditRefresh">تحديث</button></div>
+        <div class="tablebox" style="margin-top:10px"><table class="audit"><thead><tr><th>الوقت</th><th>الحساب</th><th>المحافظة</th><th>العملية</th><th>المرشح</th><th>قبل</th><th>بعد</th></tr></thead><tbody id="auditBody"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="foot">متابعة غير رسمية وليست صادرة عن نقابة صيادلة العراق.<div class="credit">تصميم الصيدلاني قتيبة اكرم <span dir="ltr">Qutaiba Akram</span><br><a href="https://www.instagram.com/phqut1" target="_blank" rel="noopener">Instagram: <span dir="ltr">@phqut1</span></a></div></div>
+
+<script src="common.js"></script>
+<script>
+let ME = null;
+const provName = (code) => ME?.provinces?.find((p) => p.code === code)?.name || code;
+
+// ---------------- vote board (used by rep and admin) ----------------
+function Board(root, province) {
+  let data = null, queue = [], busy = false, pending = {}, showBatch = false, stopped = false, status = "";
+
+  function setStatus(text, cls) {
+    status = text;
+    const el = root.querySelector(".savebar");
+    if (el) { el.textContent = text; el.className = "savebar " + (cls || ""); el.classList.toggle("hidden", !text); }
+  }
+
+  let clearInputs = false;
+  function draw() {
+    const keep = {};
+    if (!clearInputs) root.querySelectorAll("input[data-batch],input[data-fix]").forEach((i) => (keep[i.dataset.batch ? "b" + i.dataset.batch : "f" + i.dataset.fix] = i.value));
+    clearInputs = false;
+    drawInner();
+    root.querySelectorAll("input[data-batch],input[data-fix]").forEach((i) => {
+      const k = i.dataset.batch ? "b" + i.dataset.batch : "f" + i.dataset.fix;
+      if (keep[k] !== undefined && keep[k] !== "") i.value = keep[k];
+    });
+  }
+  function drawInner() {
+    if (!data) { root.innerHTML = `<p class="muted">جارٍ التحميل…</p>`; return; }
+    const v = data.votes || {};
+    const total = data.reported ? Object.values(v).reduce((a, b) => a + b, 0) : 0;
+    const batch = !data.reported || showBatch;
+    root.innerHTML = `
+      <div class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div><div style="font-weight:800;font-size:20px">${esc(data.provinceName)}</div>
+        <div class="muted">${data.reported ? `مجموع المحافظة: <b>${fmt(total)}</b> • آخر إرسال ${ago(data.updatedAt)} (${fmtTime(data.updatedAt)})` : "لم تُرسل نتائج بعد"}</div></div>
+        ${data.reported ? `<label class="switch" style="margin:0"><input type="checkbox" data-act-final ${data.final ? "checked" : ""}><span>${data.final ? "نهائية — أكملت الفرز" : "أولية — الفرز مستمر"}</span></label>` : ""}
+        <div style="flex-basis:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span class="muted" style="font-weight:700">مجموع المحافظة (المصوّتين):</span>
+          <input inputmode="numeric" data-exp style="width:120px;padding:8px" dir="ltr" placeholder="غير محدد" value="${data.expected ?? ""}">
+          <button class="btn light sm" data-act="expected">حفظ</button>
+          ${data.expected && data.reported ? `<span class="muted">فُرز ${fmt(total)} من ${fmt(data.expected)} • المتبقي ${fmt(Math.max(0, data.expected - total))}</span>` : ""}
+        </div>
+        ${data.reported ? `<button class="btn light sm" data-act="toggleBatch">${showBatch ? "إخفاء الإدخال الجماعي" : "تعديل الكل دفعة واحدة"}</button>` : ""}
+      </div>
+      ${batch ? `<div class="panel"><h3 style="margin:0">${data.reported ? "تعديل كل الأرقام دفعة واحدة" : "إدخال الأرقام الابتدائية"}</h3>
+        <p class="muted" style="margin:4px 0 0">الرقم المُدخل يستبدل الرقم الحالي ولا يُضاف عليه.</p>
+        ${data.candidates.map((c) => `<label>${esc(c.name)} <span class="muted">(تسلسل ${fmt(c.ballot)})</span></label>
+          <input inputmode="numeric" pattern="[0-9٠-٩]*" data-batch="${c.id}" value="${data.reported ? v[c.id] : ""}" placeholder="0" dir="ltr">`).join("")}
+        <div class="err" data-batcherr></div>
+        <button class="btn green" style="width:100%;margin-top:6px" data-act="batch">حفظ الأرقام دفعة واحدة</button></div>` : ""}
+      ${data.reported && ME.role === "admin" ? `<div style="text-align:left;margin:-4px 0 10px"><button class="btn light sm" data-act="clear" style="color:var(--brand-dark)">مسح أرقام المحافظة (إرجاعها «لم ترد نتائج»)</button></div>` : ""}
+      ${data.reported ? `<div class="counters">${data.candidates.map((c) => `
+        <div class="counter"><div class="cname">${esc(c.name)} <span class="muted">• تسلسل ${fmt(c.ballot)}</span></div>
+          <div class="big">${fmt(v[c.id])}${pending[c.id] ? `<div class="muted" style="font-size:13px">${pending[c.id] > 0 ? "+" : "−"}${fmt(Math.abs(pending[c.id]))} قيد الحفظ…</div>` : ""}</div>
+          <div class="pm"><button class="btn dark" data-act="inc" data-c="${c.id}" data-d="-1" aria-label="ناقص واحد">−١</button><button class="btn" data-act="inc" data-c="${c.id}" data-d="1" aria-label="زائد واحد">+١</button></div>
+          <div class="fix"><input inputmode="numeric" pattern="[0-9٠-٩]*" placeholder="رقم مصحّح" data-fix="${c.id}" dir="ltr"><button class="btn light" data-act="set" data-c="${c.id}">تطبيق</button></div>
+        </div>`).join("")}</div>` : ""}
+      <div class="savebar ${status ? "" : "hidden"}">${esc(status)}</div>`;
+  }
+
+  async function load() {
+    try {
+      const q = ME.role === "admin" ? `?province=${encodeURIComponent(province)}` : "";
+      const d = await api("/votes" + q);
+      if (!busy && queue.length === 0) {
+        const typing = document.activeElement && root.contains(document.activeElement) && document.activeElement.tagName === "INPUT";
+        const changed = !data || d.v !== data.v || d.candidates.map((c) => c.name).join() !== data.candidates.map((c) => c.name).join();
+        data = d;
+        if (changed && !typing) draw();
+      }
+    } catch (e) { if (e.status === 401) location.reload(); }
+  }
+
+  function enqueue(body) {
+    body.requestId = rid();
+    if (ME.role === "admin") body.province = province;
+    if (body.op === "inc") pending[body.candidate] = (pending[body.candidate] || 0) + body.delta;
+    queue.push(body);
+    draw();
+    pump();
+  }
+
+  async function pump() {
+    if (busy) return;
+    busy = true;
+    while (queue.length) {
+      const body = queue[0];
+      setStatus("جارٍ الحفظ…");
+      try {
+        const r = await api("/votes", { method: "POST", body });
+        queue.shift();
+        if (body.op === "inc") pending[body.candidate] -= body.delta;
+        data = r;
+        setStatus("تم الحفظ ✓", "ok");
+        draw();
+      } catch (e) {
+        if (!e.status || e.status >= 500 || e.status === 429) { // network / transient: retry same requestId (server de-duplicates)
+          setStatus("لا يوجد اتصال — سيُعاد الإرسال تلقائياً…", "bad");
+          await new Promise((r) => setTimeout(r, 2000));
+          continue;
+        }
+        if (e.status === 409 && e.data.error === "confirm_decrease") {
+          const list = e.data.decreases.map((x) => `<li>${esc(data.candidates.find((c) => c.id === x.c)?.name)}: ${fmt(x.before)} ← ${fmt(x.after)}</li>`).join("");
+          const yes = await modal({ title: "تأكيد تقليل العدد", html: `<p>هذا التصحيح سيقلّل الأصوات:</p><ul>${list}</ul>`, ok: "نعم، صحّح", cancel: "إلغاء", danger: true });
+          if (yes) { body.confirmDecrease = true; continue; }
+          queue.shift(); setStatus("أُلغي التعديل", ""); draw(); continue;
+        }
+        queue.shift();
+        if (body.op === "inc") pending[body.candidate] -= body.delta;
+        if (e.status === 401) { await modal({ title: "انتهت الجلسة", html: "سجّل الدخول مجدداً." }); location.reload(); return; }
+        setStatus("لم يُحفظ: " + e.message, "bad");
+        draw();
+      }
+    }
+    busy = false;
+    setTimeout(() => { if (!busy && status === "تم الحفظ ✓") setStatus(""); }, 2500);
+  }
+
+  root.addEventListener("change", async (ev) => {
+    const t = ev.target.closest("[data-act-final]");
+    if (!t) return;
+    const fin = t.checked;
+    t.checked = !fin; // stays as server state until saved
+    const ok = await modal({ title: fin ? "تأشير المحافظة نهائية؟" : "إرجاعها أولية؟", html: fin ? "يعني أن فرز هذه المحافظة اكتمل. يبقى التصحيح ممكناً." : "يعني أن الفرز ما زال مستمراً.", ok: "تأكيد", cancel: "إلغاء" });
+    if (ok) enqueue({ op: "final", final: fin });
+  });
+  root.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-act]");
+    if (!b) return;
+    const act = b.dataset.act;
+    if (act === "toggleBatch") { showBatch = !showBatch; draw(); }
+    if (act === "clear") {
+      modal({ title: "مسح أرقام " + data.provinceName + "؟", html: "ترجع المحافظة «لم ترد نتائج» وتنحذف أرقامها من الصفحة العامة. العملية تنسجل بسجل التدقيق.", ok: "مسح", cancel: "إلغاء", danger: true })
+        .then((yes) => { if (yes) { showBatch = false; enqueue({ op: "clear" }); } });
+    }
+    if (act === "expected") {
+      const raw = toLatinDigits(root.querySelector("[data-exp]").value || "");
+      if (raw !== "" && !/^\d+$/.test(raw)) return;
+      enqueue({ op: "expected", value: raw === "" ? null : Number(raw) });
+    }
+    if (act === "inc") enqueue({ op: "inc", candidate: b.dataset.c, delta: Number(b.dataset.d) });
+    if (act === "set") {
+      const inp = root.querySelector(`[data-fix="${b.dataset.c}"]`);
+      const raw = toLatinDigits(inp.value);
+      if (!/^\d+$/.test(raw)) { inp.focus(); inp.style.borderColor = "var(--brand)"; return; }
+      inp.value = "";
+      enqueue({ op: "set", candidate: b.dataset.c, value: Number(raw) });
+    }
+    if (act === "batch") {
+      const values = {};
+      for (const c of data.candidates) {
+        const raw = toLatinDigits(root.querySelector(`[data-batch="${c.id}"]`).value || "");
+        if (!/^\d+$/.test(raw)) { root.querySelector("[data-batcherr]").textContent = `أدخل رقماً صحيحاً (بدون كسور) لـ ${c.name}`; return; }
+        values[c.id] = Number(raw);
+      }
+      showBatch = false;
+      clearInputs = true;
+      enqueue({ op: "batch", values });
+    }
+  });
+
+  const timer = setInterval(() => { if (!stopped && !document.hidden) load(); }, 5000);
+  load();
+  return { stop() { stopped = true; clearInterval(timer); } };
+}
+
+// ---------------- admin ----------------
+function credText(username, password) {
+  return `رابط الدخول: ${location.origin}/login.html\nاسم المستخدم: ${username}\nكلمة المرور: ${password}`;
+}
+async function showCreds(title, user, password) {
+  const txt = credText(user.username, password);
+  const box = document.createElement("div");
+  box.className = "modal";
+  box.innerHTML = `<div class="box"><h3>${esc(title)}</h3>
+    <p class="muted">${esc(user.provinceName)}${user.repName ? " • " + esc(user.repName) : ""}<br><b style="color:var(--brand-dark)">كلمة المرور تظهر هذه المرة فقط.</b> انسخها الآن وأرسلها بنفسك.</p>
+    <div class="cred"><div>رابط الدخول: <span dir="ltr">${esc(location.origin)}/login.html</span></div><div>اسم المستخدم: <b dir="ltr">${esc(user.username)}</b></div><div>كلمة المرور: <b dir="ltr">${esc(password)}</b></div></div>
+    <div class="actions"><button class="btn green" data-copy>نسخ بيانات الدخول</button><button class="btn light" data-close>تم</button></div></div>`;
+  document.body.appendChild(box);
+  await new Promise((resolve) => box.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-copy]")) { const ok = await copyText(txt); e.target.textContent = ok ? "تم النسخ ✓" : "انسخ يدوياً"; }
+    if (e.target.closest("[data-close]")) {
+      if (await modal({ title: "إغلاق؟", html: "لن تظهر كلمة المرور مرة ثانية. هل نسختها؟", ok: "نعم، أغلق", cancel: "رجوع" })) { box.remove(); resolve(); }
+    }
+  }));
+}
+
+async function loadUsers() {
+  const { users } = await api("/admin/users");
+  $("#users").innerHTML = users.length ? users.map((u) => `<div class="userrow">
+      <div class="info"><b>${esc(u.provinceName)}</b> ${u.repName ? "• " + esc(u.repName) : ""}<br><code>${esc(u.username)}</code>
+        <span class="badge ${u.disabled ? "off" : ""}">${u.disabled ? "معطّل" : "فعّال"}</span>
+        <div class="muted">آخر دخول: ${u.lastLoginAt ? fmtDT(u.lastLoginAt) : "لم يدخل بعد"}</div></div>
+      <button class="btn light sm" data-u="${u.id}" data-a="${u.disabled ? "enable" : "disable"}">${u.disabled ? "تفعيل" : "تعطيل"}</button>
+      <button class="btn dark sm" data-u="${u.id}" data-a="reset">باسورد جديد</button></div>`).join("")
+    : `<p class="muted">لا توجد حسابات بعد.</p>`;
+}
+
+let admBoard = null;
+function adminInit() {
+  const opts = ME.provinces.map((p) => `<option value="${p.code}">${esc(p.name)}</option>`).join("");
+  $("#newProv").innerHTML = `<option value="">— اختر —</option>` + opts;
+  $("#admProv").innerHTML = `<option value="">— اختر —</option>` + opts;
+  loadUsers();
+
+  $("#tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-t]");
+    if (!b) return;
+    document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
+    for (const t of ["accounts", "votes", "cands", "audit"]) $("#t-" + t).classList.toggle("hidden", t !== b.dataset.t);
+    if (b.dataset.t === "audit") loadAudit();
+    if (b.dataset.t === "cands") loadCands();
+    if (b.dataset.t === "accounts") loadUsers();
+  });
+
+  $("#createBtn").onclick = async () => {
+    $("#createErr").textContent = "";
+    const province = $("#newProv").value;
+    if (!province) { $("#createErr").textContent = "اختر المحافظة"; return; }
+    $("#createBtn").disabled = true;
+    try {
+      const r = await api("/admin/users", { method: "POST", body: { province, repName: $("#newName").value } });
+      $("#newName").value = "";
+      await showCreds("تم إنشاء الحساب", r.user, r.password);
+      loadUsers();
+    } catch (e) { $("#createErr").textContent = e.message; }
+    $("#createBtn").disabled = false;
+  };
+
+  $("#users").addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-a]");
+    if (!b) return;
+    const a = b.dataset.a;
+    if (a === "reset" && !(await modal({ title: "توليد كلمة مرور جديدة؟", html: "الكلمة القديمة ستتوقف وسيُسجَّل خروج الممثل من كل أجهزته.", ok: "توليد", cancel: "إلغاء", danger: true }))) return;
+    if (a === "disable" && !(await modal({ title: "تعطيل الحساب؟", html: "سيُسجَّل خروج الممثل فوراً ولن يستطيع الإدخال.", ok: "تعطيل", cancel: "إلغاء", danger: true }))) return;
+    b.disabled = true;
+    try {
+      const r = await api(`/admin/users/${b.dataset.u}/${a}`, { method: "POST", body: {} });
+      if (a === "reset") await showCreds("كلمة مرور جديدة", r.user, r.password);
+      loadUsers();
+    } catch (err) { await modal({ title: "خطأ", html: esc(err.message) }); b.disabled = false; }
+  });
+
+  $("#admProv").onchange = () => {
+    if (admBoard) admBoard.stop();
+    $("#admBoard").innerHTML = "";
+    if ($("#admProv").value) admBoard = Board($("#admBoard"), $("#admProv").value);
+  };
+
+  $("#auditRefresh").onclick = loadAudit;
+  $("#candSave").onclick = async () => {
+    $("#candErr").textContent = "";
+    const names = {};
+    document.querySelectorAll("[data-cand]").forEach((i) => (names[i.dataset.cand] = i.value));
+    try { await api("/admin/candidates", { method: "POST", body: { names } }); $("#candErr").style.color = "var(--accent)"; $("#candErr").textContent = "تم الحفظ ✓"; }
+    catch (e) { $("#candErr").style.color = ""; $("#candErr").textContent = e.message; }
+  };
+}
+
+async function loadCands() {
+  const d = await api("/public");
+  $("#candForm").innerHTML = d.order.map((c) => `<label>تسلسل ${fmt(c.ballot)}</label><input type="text" data-cand="${c.id}" value="${esc(c.name)}" maxlength="60">`).join("");
+}
+
+const OPS = { clear: "مسح المحافظة", expected: "مجموع المحافظة", final: "حالة الفرز", batch: "إدخال جماعي", inc: "±١", set: "رقم مصحّح", rename: "تغيير اسم", create_account: "إنشاء حساب", disable_account: "تعطيل حساب", enable_account: "تفعيل حساب", reset_password: "باسورد جديد" };
+async function loadAudit() {
+  $("#auditBody").innerHTML = `<tr><td colspan="7" class="muted">جارٍ التحميل…</td></tr>`;
+  const { entries } = await api("/admin/audit");
+  const rows = [];
+  for (const e of entries) for (const c of e.changes || [{}]) {
+    const dec = typeof c.before === "number" && typeof c.after === "number" && c.after < c.before;
+    rows.push(`<tr><td>${fmtDT(e.t)}</td><td dir="ltr">${esc(e.user)}</td><td>${e.province ? esc(provName(e.province)) : "—"}</td><td>${OPS[e.op] || esc(e.op)}</td>
+      <td>${esc(c.name || (c.c === "account" ? "" : c.c || ""))}</td><td>${c.before == null ? "—" : esc(typeof c.before === "number" ? fmt(c.before) : c.before)}</td>
+      <td style="${dec ? "color:var(--brand-dark);font-weight:800" : ""}">${c.after == null ? "—" : esc(typeof c.after === "number" ? fmt(c.after) : c.after)}</td></tr>`);
+  }
+  $("#auditBody").innerHTML = rows.join("") || `<tr><td colspan="7" class="muted">لا توجد سجلات بعد.</td></tr>`;
+}
+
+// ---------------- boot ----------------
+async function boot() {
+  ME = await api("/me");
+  for (const id of ["loginView", "repView", "adminView"]) $("#" + id).classList.add("hidden");
+  if (!ME.loggedIn) {
+    $("#loginView").classList.remove("hidden");
+    if (!ME.adminConfigured) $("#loginErr").textContent = "تنبيه: لم يُضبط حساب الأدمن بعد (ADMIN_USERNAME و ADMIN_PASSWORD).";
+    return;
+  }
+  $("#logout").classList.remove("hidden");
+  if (ME.role === "admin") {
+    $("#title").textContent = "لوحة الأدمن";
+    $("#whoami").textContent = ME.username;
+    $("#adminView").classList.remove("hidden");
+    adminInit();
+  } else {
+    $("#title").textContent = "لوحة ممثل المحافظة";
+    $("#whoami").textContent = `${ME.board.provinceName} • ${ME.username}`;
+    $("#repView").classList.remove("hidden");
+    Board($("#repView"), ME.board.province);
+  }
+}
+$("#loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("#loginErr").textContent = "";
+  $("#loginBtn").disabled = true;
+  try {
+    await api("/login", { method: "POST", body: { username: $("#u").value, password: $("#p").value } });
+    $("#p").value = "";
+    await boot();
+  } catch (err) { $("#loginErr").textContent = err.message; }
+  $("#loginBtn").disabled = false;
+});
+$("#logout").onclick = async () => { await api("/logout", { method: "POST", body: {} }).catch(() => {}); location.reload(); };
+boot().catch(() => { $("#loginView").classList.remove("hidden"); $("#loginErr").textContent = "تعذّر الاتصال بالخادم"; });
+</script>
+</body>
+</html>

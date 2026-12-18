@@ -1,0 +1,23 @@
+/* ===== الهوية: عدّل الألوان والشعار من هنا فقط ===== */
+:root {
+  --brand: #e31e24;          /* الأحمر (من الشعار) */
+  --brand-dark: #b3151a;
+  --brand-soft: #fdecec;
+  --accent: #1b9e4b;         /* الأخضر (من الشعار) */
+  --accent-soft: #e8f6ee;
+  --ink: #161616;            /* الأسود (الترس) */
+  --ink-2: #4a4a4a;
+  --muted: #7a7a7a;
+  --bg: #f6f4f1;
+  --card: #ffffff;
+  --line: #e7e2dc;
+  --header-bg: #161616;
+  --header-ink: #ffffff;
+  --font: "Tajawal", "Segoe UI", Tahoma, sans-serif;
+  /* ألوان المرشحين (للأشرطة والمخطط) */
+  --c1: #e31e24;
+  --c2: #1f5fbf;
+  --c3: #1b9e4b;
+  --c4: #e0901a;
+  --logo-url: url("logo.jpg"); /* ضع "none" لإخفاء الشعار */
+}
