@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>متابعة فرز انتخابات نقيب صيادلة العراق</title>
 <meta name="description" content="متابعة غير رسمية لفرز انتخابات نقيب صيادلة العراق — الأرقام أولية وقابلة للتصحيح">
+<link rel="icon" href="favicon.png" type="image/png">
 <meta name="theme-color" content="#161616">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
@@ -14,7 +15,7 @@
 <div class="notice">متابعة غير رسمية • الأرقام أولية وقابلة للتصحيح</div>
 <header class="top"><div class="wrap">
   <div class="logo" aria-hidden="true"></div>
-  <div><h1>متابعة فرز انتخابات نقيب صيادلة العراق</h1><div class="sub">النتائج تتحدّث تلقائياً كل ١٥ ثانية تقريباً</div></div>
+  <div><h1>متابعة فرز انتخابات نقيب صيادلة العراق</h1><div class="sub">النتائج تتحدّث تلقائياً كل نصف دقيقة تقريباً</div></div>
   <div class="spacer"></div>
 </div></header>
 
@@ -294,8 +295,8 @@ async function tick() {
   }
 }
 tick();
-// light polling: every 15–20s, and only while the page is visible (keeps hosting usage low)
-(function loop() { setTimeout(() => { if (!document.hidden) tick(); loop(); }, 15000 + Math.random() * 5000); })();
+// light polling: every 28–35s, and only while the page is visible (keeps hosting usage low)
+(function loop() { setTimeout(() => { if (!document.hidden) tick(); loop(); }, 28000 + Math.random() * 7000); })();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 </script>
 </body>
