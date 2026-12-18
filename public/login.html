@@ -84,7 +84,11 @@ let ME = null;
 const provName = (code) => ME?.provinces?.find((p) => p.code === code)?.name || code;
 
 // ---------------- vote board (used by rep and admin) ----------------
-function Board(root, province) {
+function Board(container, province) {
+  // each board gets its own element, so an old board can never act on another province
+  const root = document.createElement("div");
+  container.innerHTML = "";
+  container.appendChild(root);
   let data = null, queue = [], busy = false, pending = {}, showBatch = false, stopped = false, status = "";
 
   function setStatus(text, cls) {
@@ -95,6 +99,7 @@ function Board(root, province) {
 
   let clearInputs = false;
   function draw() {
+    if (stopped) return;
     const keep = {};
     if (!clearInputs) root.querySelectorAll("input[data-batch],input[data-fix]").forEach((i) => (keep[i.dataset.batch ? "b" + i.dataset.batch : "f" + i.dataset.fix] = i.value));
     clearInputs = false;
@@ -152,6 +157,7 @@ function Board(root, province) {
   }
 
   function enqueue(body) {
+    if (stopped) return;
     body.requestId = rid();
     if (ME.role === "admin") body.province = province;
     if (body.op === "inc") pending[body.candidate] = (pending[body.candidate] || 0) + body.delta;
@@ -241,7 +247,7 @@ function Board(root, province) {
 
   const timer = setInterval(() => { if (!stopped && !document.hidden) load(); }, 5000);
   load();
-  return { stop() { stopped = true; clearInterval(timer); } };
+  return { stop() { stopped = true; clearInterval(timer); root.remove(); } };
 }
 
 // ---------------- admin ----------------
