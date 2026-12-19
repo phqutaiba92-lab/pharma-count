@@ -121,7 +121,7 @@ function renderCards() {
       el.tabIndex = 0;
       el.style.setProperty("--cc", colorOf(c.id));
       el.innerHTML = `<div class="row1"><div class="rank"></div><div><div class="name"></div><div class="ballot"></div></div><span class="move"></span></div>
-        <div class="num" data-n="0">٠</div><div class="pct"></div><div class="bar"><i></i></div><div class="gap"></div><div class="tie"></div>`;
+        <div class="num" data-n="0">0</div><div class="pct"></div><div class="bar"><i></i></div><div class="gap"></div><div class="tie"></div>`;
       el.addEventListener("click", () => setFocus(focus === c.id ? null : c.id));
       el.addEventListener("keydown", (e) => { if (e.key === "Enter") setFocus(focus === c.id ? null : c.id); });
       cardEls[c.id] = el;
@@ -172,7 +172,7 @@ function renderShare() {
 
 function renderSummary() {
   countTo($("#sTotal"), D.grandTotal);
-  $("#sProv").textContent = `${fmt(D.reportedCount)} / ${fmt(D.provinceCount)}`;
+  $("#sProv").textContent = `${fmt(D.reportedCount)} من ${fmt(D.provinceCount)}`;
   $("#sFinal").textContent = `منها ${fmt(D.finalCount)} أكملت الفرز`;
   const withExp = D.provinces.filter((p) => p.expected);
   const exp = withExp.reduce((a, p) => a + p.expected, 0);

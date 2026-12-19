@@ -82,7 +82,7 @@
     </div>
 
     <div id="t-audit" class="hidden">
-      <div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">سجل التدقيق (آخر ٣٠٠)</h3><button class="btn light sm" id="auditRefresh">تحديث</button></div>
+      <div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">سجل التدقيق (آخر 300)</h3><button class="btn light sm" id="auditRefresh">تحديث</button></div>
         <div class="tablebox" style="margin-top:10px"><table class="audit"><thead><tr><th>الوقت</th><th>الحساب</th><th>المحافظة</th><th>العملية</th><th>المرشح</th><th>قبل</th><th>بعد</th></tr></thead><tbody id="auditBody"></tbody></table></div>
       </div>
     </div>
@@ -149,7 +149,7 @@ function Board(container, province) {
       ${data.reported ? `<div class="counters">${data.candidates.map((c) => `
         <div class="counter"><div class="cname">${esc(c.name)} <span class="muted">• تسلسل ${fmt(c.ballot)}</span></div>
           <div class="big">${fmt(v[c.id])}${pending[c.id] ? `<div class="muted" style="font-size:13px">${pending[c.id] > 0 ? "+" : "−"}${fmt(Math.abs(pending[c.id]))} قيد الحفظ…</div>` : ""}</div>
-          <div class="pm"><button class="btn dark" data-act="inc" data-c="${c.id}" data-d="-1" aria-label="ناقص واحد">−١</button><button class="btn" data-act="inc" data-c="${c.id}" data-d="1" aria-label="زائد واحد">+١</button></div>
+          <div class="pm"><button class="btn dark" data-act="inc" data-c="${c.id}" data-d="-1" aria-label="ناقص واحد">−1</button><button class="btn" data-act="inc" data-c="${c.id}" data-d="1" aria-label="زائد واحد">+1</button></div>
           <div class="fix"><input inputmode="numeric" pattern="[0-9٠-٩]*" placeholder="رقم مصحّح" data-fix="${c.id}" dir="ltr"><button class="btn light" data-act="set" data-c="${c.id}">تطبيق</button></div>
         </div>`).join("")}</div>` : ""}
       <div class="savebar ${status ? "" : "hidden"}">${esc(status)}</div>`;
@@ -375,7 +375,7 @@ async function loadCands() {
   $("#candForm").innerHTML = d.order.map((c) => `<label>تسلسل ${fmt(c.ballot)}</label><input type="text" data-cand="${c.id}" value="${esc(c.name)}" maxlength="60">`).join("");
 }
 
-const OPS = { news: "آخر الأخبار", clear: "مسح المحافظة", expected: "مجموع المحافظة", final: "حالة الفرز", batch: "إدخال جماعي", inc: "±١", set: "رقم مصحّح", rename: "تغيير اسم", create_account: "إنشاء حساب", disable_account: "تعطيل حساب", enable_account: "تفعيل حساب", reset_password: "باسورد جديد" };
+const OPS = { news: "آخر الأخبار", clear: "مسح المحافظة", expected: "مجموع المحافظة", final: "حالة الفرز", batch: "إدخال جماعي", inc: "±1", set: "رقم مصحّح", rename: "تغيير اسم", create_account: "إنشاء حساب", disable_account: "تعطيل حساب", enable_account: "تفعيل حساب", reset_password: "باسورد جديد" };
 async function loadAudit() {
   $("#auditBody").innerHTML = `<tr><td colspan="7" class="muted">جارٍ التحميل…</td></tr>`;
   const { entries } = await api("/admin/audit");
