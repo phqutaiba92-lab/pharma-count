@@ -74,6 +74,11 @@
         <div class="err" id="newsErr"></div>
         <div style="display:flex;gap:8px"><button class="btn" id="newsSave" style="flex:1">نشر الخبر</button><button class="btn light" id="newsClear">إخفاء الخبر</button></div>
       </div>
+      <div class="panel"><h3 style="margin:0">👥 زوار قبل تشغيل العداد</h3>
+        <p class="muted" style="margin:4px 0 0">رقم تقديري يُضاف لعداد الزوار الحقيقي، وتظهر بجانبه كلمة «تقريباً».</p>
+        <div style="display:flex;gap:8px;margin-top:10px"><input inputmode="numeric" id="vbase" dir="ltr" placeholder="0"><button class="btn" id="vbaseSave">حفظ</button></div>
+        <div class="err" id="vbaseErr"></div>
+      </div>
     </div>
 
     <div id="t-cands" class="hidden">
@@ -348,6 +353,12 @@ function adminInit() {
 
   $("#auditRefresh").onclick = loadAudit;
   $("#newsText").addEventListener("input", () => ($("#newsCount").textContent = `${$("#newsText").value.length} / 600`));
+  $("#vbaseSave").onclick = async () => {
+    const raw = toLatinDigits($("#vbase").value || "0").replace(/[,،٬]/g, "");
+    if (!/^\d+$/.test(raw)) { $("#vbaseErr").textContent = "أدخل رقماً صحيحاً"; return; }
+    try { await api("/admin/visitor-base", { method: "POST", body: { value: Number(raw) } }); $("#vbaseErr").style.color = "var(--accent)"; $("#vbaseErr").textContent = "تم الحفظ ✓"; }
+    catch (e) { $("#vbaseErr").style.color = ""; $("#vbaseErr").textContent = e.message; }
+  };
   $("#newsSave").onclick = () => saveNews($("#newsText").value);
   $("#newsClear").onclick = async () => { if (await modal({ title: "إخفاء الخبر؟", html: "راح يختفي مربع آخر الأخبار من الصفحة العامة.", ok: "إخفاء", cancel: "إلغاء" })) { $("#newsText").value = ""; saveNews(""); } };
   $("#candSave").onclick = async () => {

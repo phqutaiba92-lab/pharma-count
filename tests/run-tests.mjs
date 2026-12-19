@@ -150,6 +150,11 @@ await visitor("/hit", { method: "POST", body: { id: v2 } });
 await visitor("/hb", { method: "POST", body: { id: v2 } });
 p = (await visitor("/public")).data;
 ok(p.stats && p.stats.visitors === 2 && p.stats.live === 2, `عداد الزوار ما يحسب الرفرش (زوار ${p.stats?.visitors}، الآن ${p.stats?.live})`);
+r = await admin("/admin/visitor-base", { method: "POST", body: { value: 19500 } });
+p = (await visitor("/public")).data;
+ok(r.status === 200 && p.stats.visitors === 19502 && p.stats.approx === true, "زوار سابقين تقديريين ينضافون للعداد مع علامة تقريباً");
+r = await bgd("/admin/visitor-base", { method: "POST", body: { value: 5 } });
+ok(r.status === 403, "الممثل ما يقدر يغيّر العداد");
 r = await visitor("/hit", { method: "POST", body: { id: "x" } });
 ok(r.status === 400, "معرّف زائر غير صالح يُرفض");
 

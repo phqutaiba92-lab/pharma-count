@@ -2,7 +2,7 @@ import {
   HttpError, publicView, provinceVotes, changeVotes, renameCandidates, listAudit,
   listUsers, createUser, setDisabled, resetPassword,
   readSession, sessionCookie, clearCookie, login, adminConfigured,
-  setNews, recordHit, recordHeartbeat,
+  setNews, recordHit, recordHeartbeat, setVisitorBase,
 } from "../../lib/core.mjs";
 import { PROVINCES } from "../../lib/config.mjs";
 
@@ -105,6 +105,10 @@ export default async (req, context) => {
       if (m === "POST" && path === "/admin/candidates") {
         const b = await body(req);
         return json(await renameCandidates(s, b.names || {}));
+      }
+      if (m === "POST" && path === "/admin/visitor-base") {
+        const b = await body(req);
+        return json(await setVisitorBase(s, b.value));
       }
       if (m === "POST" && path === "/admin/news") {
         const b = await body(req);
