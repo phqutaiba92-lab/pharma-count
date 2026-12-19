@@ -323,6 +323,14 @@ async function tick() {
     $("#live span").textContent = "إعادة الاتصال…";
   }
 }
+// ---- anonymous visitor counter: a random id kept in this browser; no personal data ----
+let VID = null, firstVisit = false;
+try { VID = localStorage.getItem("pc_vid"); if (!VID) { VID = rid() + rid().slice(0, 8); localStorage.setItem("pc_vid", VID); firstVisit = true; } }
+catch { VID = rid() + rid().slice(0, 8); firstVisit = true; }
+function beat(first) { api(first ? "/hit" : "/hb", { method: "POST", body: { id: VID } }).catch(() => {}); }
+beat(firstVisit);
+setInterval(() => { if (!document.hidden) beat(false); }, 110000 + Math.random() * 10000);
+
 tick();
 // light polling: every 28–35s, and only while the page is visible (keeps hosting usage low)
 (function loop() { setTimeout(() => { if (!document.hidden) tick(); loop(); }, 28000 + Math.random() * 7000); })();
