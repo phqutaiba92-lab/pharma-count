@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>متابعة فرز انتخابات نقيب صيادلة العراق</title>
 <meta name="description" content="متابعة غير رسمية لفرز انتخابات نقيب صيادلة العراق — الأرقام أولية وقابلة للتصحيح">
-<link rel="icon" href="favicon.png" type="image/png">
+<link rel="icon" href="favicon.png?v=202612191100" type="image/png">
 <meta name="theme-color" content="#161616">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="brand.css"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="live.css">
+<link rel="stylesheet" href="brand.css?v=202612191100"><link rel="stylesheet" href="app.css?v=202612191100"><link rel="stylesheet" href="live.css?v=202612191100">
 </head>
 <body>
 <div class="notice">متابعة غير رسمية • الأرقام أولية وقابلة للتصحيح</div>
@@ -49,7 +49,7 @@
 
   <section class="cards" id="cards" aria-live="polite"></section>
   <div class="sitestats hidden" id="siteStats">
-    <div><span>👥 زوار الصفحة <em id="stApprox" class="approx hidden">تقريباً</em></span><b id="stVisitors">—</b></div>
+    <div><span>👥 زوار الصفحة</span><b id="stVisitors">—</b></div>
     <div><span><i class="ldot"></i> يشاهدون الآن</span><b id="stLive">—</b></div>
   </div>
   <p class="muted hint">👆 اضغط على أي مرشح لتشوف أصواته بكل محافظة. النسبة = أصوات المرشح ÷ مجموع الأصوات الواردة للمرشحين الأربعة (وليست نسبة المشاركة). ▲/▼ = تغيّر الترتيب مقارنةً بآخر تحديث غيّر الترتيب.</p>
@@ -83,7 +83,7 @@
   <div class="foot">هذا الموقع مبادرة متابعة غير رسمية وليس صادراً عن نقابة صيادلة العراق ولا عن أي مرشح.</div>
 </main>
 
-<script src="common.js"></script>
+<script src="common.js?v=202612191100"></script>
 <script>
 let D = null, lastV = -1, focus = null, filter = "all", sortBy = "default", view = "cards", seenFeed = null;
 const prevProv = {};
@@ -275,7 +275,6 @@ function renderExtras() {
   if (D.stats) {
     $("#siteStats").classList.remove("hidden");
     countTo($("#stVisitors"), D.stats.visitors);
-    $("#stApprox").classList.toggle("hidden", !D.stats.approx);
     countTo($("#stLive"), Math.max(1, D.stats.live));
   }
 }

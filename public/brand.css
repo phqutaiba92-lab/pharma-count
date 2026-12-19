@@ -19,5 +19,5 @@
   --c2: #1f5fbf;
   --c3: #1b9e4b;
   --c4: #e0901a;
-  --logo-url: url("logo.jpg"); /* ضع "none" لإخفاء الشعار */
+  --logo-url: url("logo.jpg?v=202612191100"); /* ضع "none" لإخفاء الشعار */
 }

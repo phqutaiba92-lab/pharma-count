@@ -1,11 +1,13 @@
 const LOC = "ar-IQ-u-nu-latn"; // Arabic text, Western digits 0123456789
-const NF = new Intl.NumberFormat(LOC);
+const NF = new Intl.NumberFormat("en-US");
+// force Western digits everywhere, whatever the phone's language settings
+const toEnDigits = (x) => String(x).replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/٫/g, ".").replace(/٬/g, ",");
 const fmt = (n) => NF.format(n);
-const fmtPct = (p) => new Intl.NumberFormat(LOC, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(p) + "%";
+const fmtPct = (p) => new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(p) + "%";
 const TF = new Intl.DateTimeFormat(LOC, { timeZone: "Asia/Baghdad", hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true });
 const DTF = new Intl.DateTimeFormat(LOC, { timeZone: "Asia/Baghdad", day: "numeric", month: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true });
-const fmtTime = (iso) => (iso ? TF.format(new Date(iso)) : "—");
-const fmtDT = (iso) => (iso ? DTF.format(new Date(iso)) : "—");
+const fmtTime = (iso) => (iso ? toEnDigits(TF.format(new Date(iso))) : "—");
+const fmtDT = (iso) => (iso ? toEnDigits(DTF.format(new Date(iso))) : "—");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const $ = (s, r = document) => r.querySelector(s);
 const toLatinDigits = (s) => String(s).replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).trim();
