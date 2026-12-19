@@ -2,6 +2,7 @@ import {
   HttpError, publicView, provinceVotes, changeVotes, renameCandidates, listAudit,
   listUsers, createUser, setDisabled, resetPassword,
   readSession, sessionCookie, clearCookie, login, adminConfigured,
+  setNews, recordHit, recordHeartbeat,
 } from "../../lib/core.mjs";
 import { PROVINCES } from "../../lib/config.mjs";
 
@@ -46,6 +47,10 @@ export default async (req, context) => {
         "netlify-cdn-cache-control": "public, durable, s-maxage=20, stale-while-revalidate=20",
         "netlify-vary": "query",
       });
+
+    // ---- visitor counter (anonymous, no personal data stored) ----
+    if (m === "POST" && path === "/hit") return json(await recordHit((await body(req)).id));
+    if (m === "POST" && path === "/hb") return json(await recordHeartbeat((await body(req)).id));
 
     // ---- auth ----
     if (m === "POST" && path === "/login") {
@@ -100,6 +105,10 @@ export default async (req, context) => {
       if (m === "POST" && path === "/admin/candidates") {
         const b = await body(req);
         return json(await renameCandidates(s, b.names || {}));
+      }
+      if (m === "POST" && path === "/admin/news") {
+        const b = await body(req);
+        return json(await setNews(s, b.text));
       }
       if (m === "GET" && path === "/admin/audit") return json({ entries: await listAudit(300) });
     }

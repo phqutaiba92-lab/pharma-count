@@ -137,6 +137,22 @@ r = await admin("/votes", { method: "POST", body: { requestId: rid(), province: 
 p = (await visitor("/public")).data;
 ok(r.status === 200 && p.provinces.find((x) => x.code === "nnw").reported === false, "الأدمن يمسح محافظة ترجع «لم ترد نتائج»");
 
+// news + visitor counter
+r = await bgd("/admin/news", { method: "POST", body: { text: "x" } });
+ok(r.status === 403, "الممثل لا يقدر ينشر أخبار");
+r = await admin("/admin/news", { method: "POST", body: { text: "بدء فرز صناديق بغداد" } });
+p = (await visitor("/public")).data;
+ok(r.status === 200 && p.news && p.news.text === "بدء فرز صناديق بغداد", "الأدمن ينشر آخر الأخبار ويظهر للعامة");
+const v1 = "visitorAAAAAAAA1", v2 = "visitorBBBBBBBB2";
+await visitor("/hit", { method: "POST", body: { id: v1 } });
+await visitor("/hit", { method: "POST", body: { id: v1 } });
+await visitor("/hit", { method: "POST", body: { id: v2 } });
+await visitor("/hb", { method: "POST", body: { id: v2 } });
+p = (await visitor("/public")).data;
+ok(p.stats && p.stats.visitors === 2 && p.stats.live === 2, `عداد الزوار ما يحسب الرفرش (زوار ${p.stats?.visitors}، الآن ${p.stats?.live})`);
+r = await visitor("/hit", { method: "POST", body: { id: "x" } });
+ok(r.status === 400, "معرّف زائر غير صالح يُرفض");
+
 // rename candidate
 r = await admin("/admin/candidates", { method: "POST", body: { names: { c4: "لفتة فائز كاظم (تجربة)" } } });
 p = (await visitor("/public")).data;

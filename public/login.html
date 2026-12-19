@@ -42,6 +42,7 @@
     <div class="tabs" id="tabs">
       <button data-t="accounts" class="on">الحسابات</button>
       <button data-t="votes">تعديل الأصوات</button>
+      <button data-t="news">آخر الأخبار</button>
       <button data-t="cands">أسماء المرشحين</button>
       <button data-t="audit">سجل التدقيق</button>
       <a class="btn light sm" href="./" target="_blank" style="flex:none">صفحة النتائج ↗</a>
@@ -63,6 +64,16 @@
     <div id="t-votes" class="hidden">
       <div class="panel"><label for="admProv" style="margin-top:0">اختر المحافظة لتعديل أصواتها</label><select id="admProv"></select></div>
       <div id="admBoard"></div>
+    </div>
+
+    <div id="t-news" class="hidden">
+      <div class="panel"><h3 style="margin:0">📢 آخر الأخبار</h3>
+        <p class="muted" style="margin:4px 0 0">يظهر للجميع بالصفحة العامة فوق مربع اسمك. اتركه فارغاً لإخفائه.</p>
+        <textarea id="newsText" rows="5" maxlength="600" style="width:100%;margin-top:10px;padding:12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;font-size:16px;resize:vertical"></textarea>
+        <div class="muted" id="newsCount" style="text-align:left">0 / 600</div>
+        <div class="err" id="newsErr"></div>
+        <div style="display:flex;gap:8px"><button class="btn" id="newsSave" style="flex:1">نشر الخبر</button><button class="btn light" id="newsClear">إخفاء الخبر</button></div>
+      </div>
     </div>
 
     <div id="t-cands" class="hidden">
@@ -294,9 +305,10 @@ function adminInit() {
     const b = e.target.closest("button[data-t]");
     if (!b) return;
     document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
-    for (const t of ["accounts", "votes", "cands", "audit"]) $("#t-" + t).classList.toggle("hidden", t !== b.dataset.t);
+    for (const t of ["accounts", "votes", "news", "cands", "audit"]) $("#t-" + t).classList.toggle("hidden", t !== b.dataset.t);
     if (b.dataset.t === "audit") loadAudit();
     if (b.dataset.t === "cands") loadCands();
+    if (b.dataset.t === "news") loadNews();
     if (b.dataset.t === "accounts") loadUsers();
   });
 
@@ -335,6 +347,9 @@ function adminInit() {
   };
 
   $("#auditRefresh").onclick = loadAudit;
+  $("#newsText").addEventListener("input", () => ($("#newsCount").textContent = `${$("#newsText").value.length} / 600`));
+  $("#newsSave").onclick = () => saveNews($("#newsText").value);
+  $("#newsClear").onclick = async () => { if (await modal({ title: "إخفاء الخبر؟", html: "راح يختفي مربع آخر الأخبار من الصفحة العامة.", ok: "إخفاء", cancel: "إلغاء" })) { $("#newsText").value = ""; saveNews(""); } };
   $("#candSave").onclick = async () => {
     $("#candErr").textContent = "";
     const names = {};
@@ -344,12 +359,23 @@ function adminInit() {
   };
 }
 
+async function loadNews() {
+  const d = await api("/public");
+  $("#newsText").value = d.news?.text || "";
+  $("#newsCount").textContent = `${$("#newsText").value.length} / 600`;
+}
+async function saveNews(text) {
+  $("#newsErr").style.color = ""; $("#newsErr").textContent = "";
+  try { await api("/admin/news", { method: "POST", body: { text } }); $("#newsErr").style.color = "var(--accent)"; $("#newsErr").textContent = text ? "تم النشر ✓ (يظهر للناس خلال دقيقة تقريباً)" : "تم إخفاء الخبر ✓"; }
+  catch (e) { $("#newsErr").textContent = e.message; }
+}
+
 async function loadCands() {
   const d = await api("/public", { cache: "default" });
   $("#candForm").innerHTML = d.order.map((c) => `<label>تسلسل ${fmt(c.ballot)}</label><input type="text" data-cand="${c.id}" value="${esc(c.name)}" maxlength="60">`).join("");
 }
 
-const OPS = { clear: "مسح المحافظة", expected: "مجموع المحافظة", final: "حالة الفرز", batch: "إدخال جماعي", inc: "±١", set: "رقم مصحّح", rename: "تغيير اسم", create_account: "إنشاء حساب", disable_account: "تعطيل حساب", enable_account: "تفعيل حساب", reset_password: "باسورد جديد" };
+const OPS = { news: "آخر الأخبار", clear: "مسح المحافظة", expected: "مجموع المحافظة", final: "حالة الفرز", batch: "إدخال جماعي", inc: "±١", set: "رقم مصحّح", rename: "تغيير اسم", create_account: "إنشاء حساب", disable_account: "تعطيل حساب", enable_account: "تفعيل حساب", reset_password: "باسورد جديد" };
 async function loadAudit() {
   $("#auditBody").innerHTML = `<tr><td colspan="7" class="muted">جارٍ التحميل…</td></tr>`;
   const { entries } = await api("/admin/audit");

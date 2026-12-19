@@ -27,6 +27,11 @@
     <div class="stat"><div class="k">آخر تحديث</div><div class="v small" id="sAgo">—</div><div class="muted" id="sTime"></div></div>
   </section>
 
+  <section class="newsbox hidden" id="newsBox" aria-live="polite">
+    <div class="nh"><span>📢 آخر الأخبار</span><span class="muted" id="newsAgo"></span></div>
+    <div class="nt" id="newsText"></div>
+  </section>
+
   <div class="credit-top">
     <span>تصميم الصيدلاني <b>قتيبة اكرم</b> <span dir="ltr">Qutaiba Akram</span></span>
     <a href="https://www.instagram.com/phqut1" target="_blank" rel="noopener"><span dir="ltr">@phqut1</span> Instagram</a>
@@ -43,6 +48,10 @@
   </section>
 
   <section class="cards" id="cards" aria-live="polite"></section>
+  <div class="sitestats hidden" id="siteStats">
+    <div><span>👥 زوار الصفحة</span><b id="stVisitors">—</b></div>
+    <div><span><i class="ldot"></i> يشاهدون الآن</span><b id="stLive">—</b></div>
+  </div>
   <p class="muted hint">👆 اضغط على أي مرشح لتشوف أصواته بكل محافظة. النسبة = أصوات المرشح ÷ مجموع الأصوات الواردة للمرشحين الأربعة (وليست نسبة المشاركة). ▲/▼ = تغيّر الترتيب مقارنةً بآخر تحديث غيّر الترتيب.</p>
 
   <section class="panel feedbox">
@@ -255,7 +264,23 @@ function renderProvinces() {
   } else fb.classList.add("hidden");
 }
 
+function renderExtras() {
+  const nb = $("#newsBox");
+  if (D.news && D.news.text) {
+    nb.classList.remove("hidden");
+    $("#newsText").textContent = D.news.text;
+    $("#newsAgo").dataset.ago = D.news.updatedAt;
+    $("#newsAgo").textContent = ago(D.news.updatedAt);
+  } else nb.classList.add("hidden");
+  if (D.stats) {
+    $("#siteStats").classList.remove("hidden");
+    countTo($("#stVisitors"), D.stats.visitors);
+    countTo($("#stLive"), Math.max(1, D.stats.live));
+  }
+}
+
 function renderAll() {
+  renderExtras();
   renderSummary(); renderShare(); renderCards(); renderFeed(); renderProvinces();
   for (const p of D.provinces) prevProv[p.code] = p.updatedAt;
 }
@@ -292,6 +317,7 @@ async function tick() {
     $("#live").className = "live";
     $("#live span").textContent = "مباشر";
     if (d.v !== lastV) { D = d; lastV = d.v; renderAll(); }
+    else if (JSON.stringify(d.stats) !== JSON.stringify(D.stats) || JSON.stringify(d.news) !== JSON.stringify(D.news)) { D = d; renderExtras(); }
   } catch {
     $("#live").className = "live off";
     $("#live span").textContent = "إعادة الاتصال…";
