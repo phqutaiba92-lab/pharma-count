@@ -4,6 +4,7 @@ import {
   readSession, sessionCookie, clearCookie, login, adminConfigured,
   setNews, recordHit, recordHeartbeat, setVisitorBase,
 } from "../../lib/core.mjs";
+import { adminContent } from "../../lib/admin-content.mjs";
 import { PROVINCES } from "../../lib/config.mjs";
 
 // Results of session 25 are final: numbers and candidate names are read-only for everyone.
@@ -100,6 +101,7 @@ export default async (req, context) => {
     // ---- admin ----
     if (path.startsWith("/admin/")) {
       const s = await requireSession(req, "admin");
+      if (path === "/admin/content" || path.startsWith("/admin/content/")) return await adminContent(req, path.slice(15), s);
       if (m === "GET" && path === "/admin/users") return json({ users: await listUsers() });
       if (m === "POST" && path === "/admin/users") {
         const b = await body(req);

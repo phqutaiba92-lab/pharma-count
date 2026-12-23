@@ -1,19 +1,13 @@
 // Pure page templates: data in, HTML out. The admin dashboard phase can reuse them with stored content.
-import { existsSync } from "node:fs";
-import { CATEGORIES, TRANSACTIONS, UPDATES, LINKS, CHECKED } from "../data/guide.mjs";
 
 export const SITE = "https://iraq-pharm-count.netlify.app";
 export const DISCLAIMER = "منصة إرشادية مستقلة، ولا تُعد بديلاً عن التعليمات والموافقات الرسمية للنقابة";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const jsonTag = (o) => JSON.stringify(o).replace(/</g, "\\u003c");
-// Greta Arabic is licensed and kept out of git: used only when its files are present, otherwise Kufam.
-const FONT = existsSync(new URL("../public/fonts/greta.css", import.meta.url))
-  ? `<link rel="stylesheet" href="/fonts/greta.css">`
-  : `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Kufam:wght@400..800&display=swap" rel="stylesheet">`;
 const fmt = (n) => new Intl.NumberFormat("en-US").format(n);
 const MONTHS = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"];
 const day = (d) => { const [y, m, dd] = d.split("-").map(Number); return `${dd} ${MONTHS[m - 1]} ${y}`; };
-const STATUS = { confirm: "تحتاج تأكيد", form: "نموذج فقط، تحتاج تأكيد", none: "لم نجد تعليمات منشورة" };
+const STATUS = { ok: "مؤكدة", confirm: "تحتاج تأكيد", form: "نموذج فقط، تحتاج تأكيد", none: "لم نجد تعليمات منشورة" };
 const ext = (u) => (u.startsWith("http") ? ' target="_blank" rel="noopener"' : "");
 
 export function layout({ path, title, desc, body, script = "", ld }) {
@@ -24,7 +18,7 @@ export function layout({ path, title, desc, body, script = "", ld }) {
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${SITE}${path}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:url" content="${SITE}${path}"><meta property="og:locale" content="ar_IQ">
 <meta name="theme-color" content="#125c2d"><link rel="icon" href="/muamalati.svg" type="image/svg+xml">
-${FONT}<link rel="stylesheet" href="/site.css?v=2">
+<link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/site.css?v=3">
 ${ld ? `<script type="application/ld+json">${jsonTag(ld)}</script>` : ""}</head><body>
 <a class="skip" href="#main">إلى المحتوى</a>
 <div class="disc">${DISCLAIMER}</div>
@@ -33,24 +27,24 @@ ${ld ? `<script type="application/ld+json">${jsonTag(ld)}</script>` : ""}</head>
 <nav class="main" aria-label="الأقسام"><div class="wrap">${nav.map(([h, t]) => `<a href="${h}"${on(h) ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</div></nav>
 <main id="main">${body}</main>
 <footer><div class="wrap"><p class="pd"><b>${DISCLAIMER}.</b></p><p>الموقع يشرح المعاملات ولا يقدّمها نيابة عن النقابة. شعار النقابة للدلالة على مصدر المعلومات فقط.</p>
-<p>تصميم الصيدلاني قتيبة اكرم، <a href="https://www.instagram.com/phqut1" target="_blank" rel="noopener" dir="ltr">@phqut1</a> · <a href="/login">دخول الإدارة</a></p></div></footer>${script}</body></html>`;
+<p>تصميم الصيدلاني قتيبة اكرم، <a href="https://www.instagram.com/phqut1" target="_blank" rel="noopener" dir="ltr">@phqut1</a> · <a href="/admin">دخول الإدارة</a></p></div></footer>${script}</body></html>`;
 }
 
 const card = (t) => `<li><a class="item" href="/guide/${t.id}"><h3>${esc(t.title)}</h3><span class="tag ${t.status}">${STATUS[t.status]}</span></a></li>`;
-const updates = (l) => `<ul class="list">${l.map((u) => `<li><a href="${esc(u.url)}"${ext(u.url)}><b>${esc(u.title)}</b></a><div class="muted">${day(u.date)}</div><div>${esc(u.text)}</div></li>`).join("")}</ul>`;
+const updates = (l) => `<ul class="list">${l.map((u) => `<li>${u.url ? `<a href="${esc(u.url)}"${ext(u.url)}><b>${esc(u.title)}</b></a>` : `<b>${esc(u.title)}</b>`}<div class="muted">${day(u.date)}</div><div>${esc(u.text)}</div></li>`).join("")}</ul>`;
 
-export function home(el) {
+export function home(el, c) {
   const p = el.races[0].rows[0];
-  const idx = TRANSACTIONS.map((t) => [t.id, t.title, t.words || ""]);
+  const idx = c.transactions.map((t) => [t.id, t.title, t.words || ""]);
   return layout({ path: "/", title: "معاملاتي | دليل معاملات الصيدلي في العراق", desc: "شروط ومستمسكات ونماذج معاملات نقابة صيادلة العراق، والبحث في أسماء الصيدليات المسجلة. منصة إرشادية مستقلة.",
     ld: { "@context": "https://schema.org", "@type": "WebSite", name: "معاملاتي", alternateName: "دليل معاملات الصيدلي", url: SITE + "/", inLanguage: "ar" },
     body: `<section class="hero"><div class="wrap"><h1>معاملاتك النقابية، بمكان واحد.</h1><p>المستمسكات والخطوات والنماذج، مع مصدر كل معلومة وتاريخها.</p>
 <form class="sbox" action="/pharmacies" role="search"><div class="field"><input type="search" name="q" id="q" autocomplete="off" placeholder="مثلاً: نقل صيدلية" aria-label="ابحث عن معاملة"></div><div class="sug" id="sug" hidden></div></form></div></section>
-<div class="wrap"><h2>أهم المعاملات</h2><ul class="grid">${TRANSACTIONS.filter((t) => t.top).map(card).join("")}</ul><p style="margin-top:12px"><a href="/guide"><b>كل المعاملات (${TRANSACTIONS.length})</b></a></p>
+<div class="wrap"><h2>أهم المعاملات</h2><ul class="grid">${c.transactions.filter((t) => t.top).map(card).join("")}</ul><p style="margin-top:12px"><a href="/guide"><b>كل المعاملات (${c.transactions.length})</b></a></p>
 <section class="panel pharm" style="margin-top:26px"><h2>هل اسم الصيدلية مستخدم؟</h2><p>ابحث في أسماء الصيدليات المجازة المنشورة على موقع النقابة، بمحافظة معينة أو بكل العراق.</p><form action="/pharmacies" class="field"><input type="search" name="q" placeholder="اسم الصيدلية" aria-label="اسم الصيدلية"><button class="btn">بحث</button></form></section>
-<div class="split" style="margin-top:26px"><section class="panel"><h2>آخر التعليمات والتحديثات</h2>${updates(UPDATES)}</section>
+<div class="split" style="margin-top:26px"><section class="panel"><h2>آخر التعليمات والتحديثات</h2>${updates(c.updates)}</section>
 <div class="split" style="grid-template-columns:1fr;align-content:start"><section class="panel"><h2>${esc(el.title)}</h2><p>منصب النقيب: <b>${esc(p[0])}</b> بـ ${fmt(p[1])} صوت.</p><a class="btn line" href="/elections/25">أصوات كل المرشحين</a></section>
-<section class="panel"><h2>روابط النقابة الرسمية</h2><ul class="list">${LINKS.map(([t, u]) => `<li><a href="${u}"${ext(u)}>${t}</a></li>`).join("")}</ul></section></div></div></div>`,
+<section class="panel"><h2>روابط النقابة الرسمية</h2><ul class="list">${c.links.map((l) => `<li><a href="${esc(l.url)}"${ext(l.url)}>${esc(l.title)}</a></li>`).join("")}</ul></section></div></div></div>`,
     script: `<script type="module">import{normalize as n}from"/search.js";const T=${jsonTag(idx)}.map(t=>[...t,n(t[1]+" "+t[2])]),q=document.getElementById("q"),s=document.getElementById("sug");
 q.addEventListener("input",()=>{const w=n(q.value).split(" ").filter(Boolean);s.replaceChildren();s.hidden=!w.length;if(!w.length)return;
 const add=(h,t)=>{const a=document.createElement("a");a.href=h;a.textContent=t;s.append(a)};
@@ -60,31 +54,31 @@ q.form.addEventListener("submit",e=>{const a=s.querySelector("a");if(a){e.preven
 document.addEventListener("click",e=>{if(!q.form.contains(e.target))s.hidden=true});</script>` });
 }
 
-export const guideIndex = () => layout({ path: "/guide", title: "كل معاملات الصيدلي | معاملاتي", desc: "قائمة معاملات نقابة صيادلة العراق: فتح ونقل الصيدلية، التجديد، التأييد، الانتماء، المذاخر والمكاتب العلمية.",
-  body: `<div class="wrap"><h1 style="margin-top:22px">المعاملات</h1>${CATEGORIES.map((c) => `<h2>${c.title}</h2><ul class="grid">${TRANSACTIONS.filter((t) => t.cat === c.id).map(card).join("")}</ul>`).join("")}</div>` });
+export const guideIndex = (c) => layout({ path: "/guide", title: "كل معاملات الصيدلي | معاملاتي", desc: "قائمة معاملات نقابة صيادلة العراق: فتح ونقل الصيدلية، التجديد، التأييد، الانتماء، المذاخر والمكاتب العلمية.",
+  body: `<div class="wrap"><h1 style="margin-top:22px">المعاملات</h1>${c.categories.map((k) => [k, c.transactions.filter((t) => t.cat === k.id)]).filter(([, l]) => l.length).map(([k, l]) => `<h2>${esc(k.title)}</h2><ul class="grid">${l.map(card).join("")}</ul>`).join("")}</div>` });
 
-export function guidePage(t) {
-  const st = t.status === "none" ? `<div class="note"><b>لم نجد تعليمات منشورة لهذه المعاملة.</b> راجع النقابة مباشرة لمعرفة الشروط والمستمسكات. سنضيفها هنا حال توفر مصدر رسمي.</div>`
+export function guidePage(t, c, draft = false) {
+  const st = t.status === "ok" ? `<div class="note ok"><b>مؤكدة.</b> تحققنا من هذه التعليمات بتاريخ ${day(t.checked)}.</div>` : t.status === "none" ? `<div class="note"><b>لم نجد تعليمات منشورة لهذه المعاملة.</b> راجع النقابة مباشرة لمعرفة الشروط والمستمسكات. سنضيفها هنا حال توفر مصدر رسمي.</div>`
     : t.status === "form" ? `<div class="note"><b>المنشور رسمياً هو نموذج الطلب، ويحتاج تأكيد.</b> لم نجد خطوات أو رسوماً منشورة. تأكد من النقابة قبل التقديم.</div>`
     : `<div class="note"><b>تحتاج تأكيد.</b> المعلومات من مصدر رسمي، لكنه قديم أو غير مؤرخ. تأكد من النقابة قبل التقديم.</div>`;
   const sec = (h, x) => (x ? `<section class="panel" style="margin-top:12px"><h2>${h}</h2>${x}</section>` : "");
   return layout({ path: `/guide/${t.id}`, title: `${t.title}: المستمسكات والخطوات | معاملاتي`, desc: `${t.title} في نقابة صيادلة العراق. ${t.about}`.slice(0, 160),
     ld: { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["المعاملات", "/guide"], [t.title, `/guide/${t.id}`]].map(([name, u], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE + u })) },
-    body: `<div class="wrap" style="max-width:780px"><p class="crumb"><a href="/guide">المعاملات</a> / ${esc(CATEGORIES.find((c) => c.id === t.cat).title)}</p><h1>${esc(t.title)}</h1><p>${esc(t.about)}</p>${st}
+    body: `<div class="wrap" style="max-width:780px"><p class="crumb"><a href="/guide">المعاملات</a> / ${esc(c.categories.find((k) => k.id === t.cat)?.title)}</p><h1>${esc(t.title)}</h1><p>${esc(t.about)}</p>${draft ? `<div class="note"><b>معاينة مسودة، غير منشورة.</b></div>` : ""}${st}
 <div class="acts"><button class="btn line" id="pr">طباعة أو حفظ PDF</button><button class="btn line" id="sh">مشاركة</button>${t.names ? `<a class="btn" href="/pharmacies">البحث عن اسم</a>` : ""}</div>
 ${sec("المستمسكات المطلوبة", t.docs && `<ul class="check">${t.docs.map((d, i) => `<li><label><input type="checkbox" data-i="${i}"><span>${esc(d)}</span></label></li>`).join("")}</ul><p class="muted noprint" style="margin-top:8px">تأشيراتك محفوظة على هذا الجهاز فقط.</p>${t.docsNote ? `<p>${esc(t.docsNote)}</p>` : ""}`)}
 ${sec("الخطوات بالترتيب", t.steps && `<ol class="steps">${t.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>`)}
 ${sec("نصوص قانونية ذات صلة", t.legal && `<ul class="list">${t.legal.map((s) => `<li>${esc(s)}</li>`).join("")}</ul><p class="muted">نصوص منقولة للاطلاع بتاريخها، وقد تكون صدرت بعدها تعديلات أو ضوابط أحدث.</p>`)}
-${sec("الرسوم والجهة", `<dl class="facts"><dt>الرسوم</dt><dd>${esc(t.fees || "لم نجد رسوماً منشورة")}</dd><dt>الجهة</dt><dd>${esc(t.office)}</dd>${t.online ? `<dt>إلكترونياً</dt><dd><a href="${t.online.url}" target="_blank" rel="noopener">${esc(t.online.title)}</a></dd>` : ""}</dl>`)}
-${sec("النماذج الرسمية", t.forms && `<div class="forms">${t.forms.map((f) => `<a href="${f.file}" download><img src="${f.file}" alt="" loading="lazy">تنزيل: ${esc(f.title)}</a>`).join("")}</div>`)}
+${sec("الرسوم والجهة", `<dl class="facts"><dt>الرسوم</dt><dd>${esc(t.fees || "لم نجد رسوماً منشورة")}</dd><dt>الجهة</dt><dd>${esc(t.office || "نقابة صيادلة العراق")}</dd>${t.online ? `<dt>إلكترونياً</dt><dd><a href="${esc(t.online.url)}" target="_blank" rel="noopener">${esc(t.online.title)}</a></dd>` : ""}</dl>`)}
+${sec("النماذج الرسمية", t.forms && `<div class="forms">${t.forms.map((f) => `<a href="${esc(f.file)}" download>${f.file.endsWith(".pdf") ? `<span class="pdf">PDF</span>` : `<img src="${esc(f.file)}" alt="" loading="lazy">`}تنزيل: ${esc(f.title)}</a>`).join("")}</div>`)}
 ${sec("أسئلة شائعة", t.faq && t.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join(""))}
-${sec("المصدر", (t.sources.length ? `<ul class="list">${t.sources.map((s) => `<li><a href="${s.url}" target="_blank" rel="noopener">${esc(s.title)}</a><div class="muted">${s.date ? "تاريخ التعليمات: " + day(s.date) : "بدون تاريخ منشور"}</div></li>`).join("")}</ul>` : "<p>لا يوجد مصدر رسمي منشور حالياً.</p>") + `<p class="muted">آخر تحقق منا: ${day(CHECKED)}</p>`)}</div>`,
+${sec("المصدر", (t.sources.length ? `<ul class="list">${t.sources.map((s) => `<li>${s.url ? `<a href="${esc(s.url)}"${ext(s.url)}>${esc(s.title)}</a>` : esc(s.title)}<div class="muted">${s.date ? "تاريخ التعليمات: " + day(s.date) : "بدون تاريخ منشور"}</div></li>`).join("")}</ul>` : "<p>لا يوجد مصدر رسمي منشور حالياً.</p>") + (t.checked ? `<p class="muted">آخر تحقق منا: ${day(t.checked)}</p>` : ""))}</div>`,
     script: `<script>(()=>{const K="ck:${t.id}",b=[...document.querySelectorAll("[data-i]")];let s=[];try{s=JSON.parse(localStorage.getItem(K))||[]}catch{}
 b.forEach((x,i)=>{x.checked=s.includes(i);x.onchange=()=>{try{localStorage.setItem(K,JSON.stringify(b.flatMap((y,j)=>y.checked?[j]:[])))}catch{}}});
 document.getElementById("pr").onclick=()=>print();const h=document.getElementById("sh");h.onclick=async()=>{try{if(navigator.share)await navigator.share({title:document.title,url:location.href});else{await navigator.clipboard.writeText(location.href);h.textContent="تم نسخ الرابط"}}catch{}}})()</script>` });
 }
 
-export const updatesPage = () => layout({ path: "/updates", title: "آخر التعليمات والتحديثات | معاملاتي", desc: "آخر التعليمات والتحديثات التي تخص معاملات الصيادلة في العراق.", body: `<div class="wrap" style="max-width:780px"><h1 style="margin-top:22px">آخر التعليمات والتحديثات</h1><section class="panel">${updates(UPDATES)}</section></div>` });
+export const updatesPage = (c) => layout({ path: "/updates", title: "آخر التعليمات والتحديثات | معاملاتي", desc: "آخر التعليمات والتحديثات التي تخص معاملات الصيادلة في العراق.", body: `<div class="wrap" style="max-width:780px"><h1 style="margin-top:22px">آخر التعليمات والتحديثات</h1><section class="panel">${updates(c.updates)}</section></div>` });
 
 export const pharmaciesPage = () => layout({ path: "/pharmacies", title: "البحث عن أسماء الصيدليات المسجلة في العراق | معاملاتي", desc: "ابحث إن كان اسم الصيدلية مسجلاً في بيانات نقابة صيادلة العراق، حسب المحافظة أو في كل العراق.",
   body: `<div class="wrap" style="max-width:780px"><h1 style="margin-top:22px">أسماء الصيدليات المسجلة</h1><p>النتيجة استرشادية. الموافقة على الاسم تصدر من النقابة حصراً.</p>
@@ -103,3 +97,6 @@ export function electionPage(el) {
 }
 
 export const notFound = () => layout({ path: "/404", title: "الصفحة غير موجودة | معاملاتي", desc: "الصفحة غير موجودة", body: `<div class="wrap"><h1 style="margin-top:30px">الصفحة غير موجودة</h1><p><a class="btn" href="/guide">كل المعاملات</a></p></div>` });
+
+export const unavailable = () => layout({ path: "/", title: "تعذر التحميل | معاملاتي", desc: "تعذر تحميل المحتوى مؤقتاً", body: `<div class="wrap"><h1 style="margin-top:30px">تعذر تحميل المحتوى مؤقتاً</h1><p>أعد المحاولة بعد قليل.</p></div>` });
+export const sitemap = (c) => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${["/", "/guide", "/pharmacies", "/updates", "/elections/25", ...c.transactions.map((t) => "/guide/" + t.id)].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join("")}</urlset>\n`;

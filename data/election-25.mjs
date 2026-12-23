@@ -1,4 +1,5 @@
-{
+// Final results of session 25 (read-only archive).
+export default {
  "title": "نتائج انتخابات الدورة 25",
  "races": [
   {
@@ -556,4 +557,4 @@
    }
   ]
  }
-}
+};

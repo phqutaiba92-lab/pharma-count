@@ -1,0 +1,11 @@
+.out{margin-inline-start:auto}.btn.sm{min-height:44px;padding:6px 14px;font-size:14.5px}.btn.red{background:#fff;border-color:var(--red);color:var(--red)}.btn:disabled{opacity:.55;cursor:default}
+nav.main button{font:inherit;font-weight:600;font-size:14.5px;white-space:nowrap;padding:11px 12px;min-height:46px;border:0;border-bottom:3px solid transparent;background:none;color:var(--ink2);cursor:pointer}nav.main button[aria-current]{color:var(--green-d);border-color:var(--green)}
+h1{margin-top:22px}label.f{display:block;margin:0 0 14px;font-weight:600}label.f small,.hint{display:block;font-weight:400;color:var(--ink2);font-size:13.5px;line-height:1.6}
+input:not([type=checkbox]):not([type=file]),textarea,select{width:100%;font:inherit;font-weight:400;padding:11px 12px;border:1.5px solid #b9c6bd;border-radius:10px;background:#fff;color:var(--ink);min-height:48px;margin-top:4px}
+textarea{resize:vertical;line-height:1.8}label.c{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}label.c input{width:22px;height:22px;accent-color:var(--green)}
+.sec{margin-top:12px}.sec h2{font-size:18px;margin:0 0 10px}.row{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:var(--bg)}
+.it{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:8px}.it .t{flex:1 1 200px;min-width:0}.it .t b{display:block}.it .tag{display:inline-block;margin-inline-end:4px}.it .btn{flex:none}
+.tag.draft{background:#e6edfb;color:#1d448f}.bar{position:sticky;bottom:0;background:#fffffff2;border-top:1px solid var(--line);margin:18px -16px 0;padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;z-index:3}
+#toast{position:fixed;inset-inline:16px;bottom:84px;margin:auto;max-width:480px;background:var(--ink);color:#fff;border-radius:12px;padding:13px 16px;z-index:9;text-align:center}#toast.err{background:var(--red)}
+.login{max-width:400px;margin:30px auto}.login .btn{width:100%}a.btn.sm{text-decoration:none}
+@media(max-width:480px){.it .t{flex-basis:100%}}

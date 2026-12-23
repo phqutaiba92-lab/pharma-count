@@ -31,6 +31,9 @@ process.env.ADMIN_PASSWORD ??= "local-admin-pass-123";
 
 const { default: api } = await import("../netlify/functions/api.mjs");
 const { default: pharmacies } = await import("../netlify/functions/pharmacies.mjs");
+const { default: pages, config: pagesConfig } = await import("../netlify/functions/pages.mjs");
+const { default: files } = await import("../netlify/functions/files.mjs");
+const routed = (p) => pagesConfig.path.some((x) => (x.endsWith("/*") ? p.startsWith(x.slice(0, -1)) : x === p));
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".xml": "application/xml", ".txt": "text/plain" };
 
 http.createServer(async (req, res) => {
@@ -44,8 +47,9 @@ http.createServer(async (req, res) => {
     res.end(Buffer.from(await r.arrayBuffer()));
     return;
   }
-  if (url.pathname === "/data/pharmacies.json") {
-    const r = await pharmacies();
+  const fn = url.pathname === "/data/pharmacies.json" ? pharmacies : url.pathname.startsWith("/files/") ? files : routed(url.pathname) ? pages : null;
+  if (fn) {
+    const r = await fn(new Request(url));
     res.writeHead(r.status, Object.fromEntries(r.headers));
     return res.end(Buffer.from(await r.arrayBuffer()));
   }
@@ -54,7 +58,9 @@ http.createServer(async (req, res) => {
   if (!f.startsWith(path.join(ROOT, "dist"))) { res.writeHead(403); return res.end(); }
   try {
     const data = await fs.readFile(f);
-    res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" });
+    // same policy as netlify.toml, so the tests catch anything it would block
+    const csp = url.pathname.startsWith("/admin") && (await fs.readFile(path.join(ROOT, "netlify.toml"), "utf8")).match(/Content-Security-Policy = "(.*)"/)[1];
+    res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream", ...(csp && { "content-security-policy": csp }) });
     res.end(data);
   } catch { res.writeHead(404); res.end("not found"); }
 }).listen(PORT, () => console.log(`dev server http://localhost:${PORT}`));

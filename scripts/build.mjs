@@ -1,21 +1,27 @@
-// Builds the static site into dist/:  node scripts/build.mjs
+// Builds the static files into dist/. Pages edited from the dashboard are rendered on request (netlify/functions/pages.mjs).
+// With a folder argument, also writes those pages from the starting content: used by the tests and scripts/preview.mjs.
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as R from "../site/render.mjs";
-import { TRANSACTIONS } from "../data/guide.mjs";
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), OUT = path.join(ROOT, "dist");
-const el = JSON.parse(await fs.readFile(path.join(ROOT, "data/election-25.json"), "utf8"));
+import { seed, publicContent } from "../lib/content.mjs";
+import el from "../data/election-25.mjs";
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), OUT = path.resolve(ROOT, process.argv[2] || "dist");
 await fs.rm(OUT, { recursive: true, force: true });
 await fs.cp(path.join(ROOT, "public"), OUT, { recursive: true });
-const pages = { "/": R.home(el), "/guide": R.guideIndex(), "/pharmacies": R.pharmaciesPage(), "/updates": R.updatesPage(), "/elections/25": R.electionPage(el) };
-for (const t of TRANSACTIONS) pages[`/guide/${t.id}`] = R.guidePage(t);
+// Greta Arabic is licensed and kept out of git: used only when its files are present, otherwise Kufam.
+const greta = await fs.readFile(path.join(ROOT, "public/fonts/greta.css"), "utf8").catch(() => null);
+await fs.writeFile(path.join(OUT, "fonts.css"), greta || `@import url("https://fonts.googleapis.com/css2?family=Kufam:wght@400..800&display=swap");\n`);
+const pages = { "/pharmacies": R.pharmaciesPage(), "/elections/25": R.electionPage(el), "/404": R.notFound() };
+if (process.argv[2]) {
+  const c = publicContent(seed());
+  Object.assign(pages, { "/index": R.home(el, c), "/guide": R.guideIndex(c), "/updates": R.updatesPage(c) });
+  for (const t of c.transactions) pages[`/guide/${t.id}`] = R.guidePage(t, c);
+}
 for (const [p, html] of Object.entries(pages)) {
-  const f = path.join(OUT, p === "/" ? "index.html" : p + ".html");
+  const f = path.join(OUT, p + ".html");
   await fs.mkdir(path.dirname(f), { recursive: true });
   await fs.writeFile(f, html);
 }
-await fs.writeFile(path.join(OUT, "404.html"), R.notFound());
-await fs.writeFile(path.join(OUT, "robots.txt"), `User-agent: *\nDisallow: /login\nDisallow: /api/\nSitemap: ${R.SITE}/sitemap.xml\n`);
-await fs.writeFile(path.join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${Object.keys(pages).map((p) => `<url><loc>${R.SITE}${p}</loc></url>`).join("")}</urlset>\n`);
+await fs.writeFile(path.join(OUT, "robots.txt"), `User-agent: *\nDisallow: /login\nDisallow: /admin\nDisallow: /api/\nSitemap: ${R.SITE}/sitemap.xml\n`);
 console.log(`built ${Object.keys(pages).length} pages`);
