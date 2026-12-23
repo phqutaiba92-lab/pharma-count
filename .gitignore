@@ -3,3 +3,6 @@ node_modules
 .local-blobs
 dist/
 backups/
+preview.html
+# licensed font (Greta Arabic): never commit to this public repository
+public/fonts/

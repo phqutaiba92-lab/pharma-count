@@ -1,10 +1,15 @@
 // Pure page templates: data in, HTML out. The admin dashboard phase can reuse them with stored content.
+import { existsSync } from "node:fs";
 import { CATEGORIES, TRANSACTIONS, UPDATES, LINKS, CHECKED } from "../data/guide.mjs";
 
 export const SITE = "https://iraq-pharm-count.netlify.app";
 export const DISCLAIMER = "منصة إرشادية مستقلة، ولا تُعد بديلاً عن التعليمات والموافقات الرسمية للنقابة";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const jsonTag = (o) => JSON.stringify(o).replace(/</g, "\\u003c");
+// Greta Arabic is licensed and kept out of git: used only when its files are present, otherwise Kufam.
+const FONT = existsSync(new URL("../public/fonts/greta.css", import.meta.url))
+  ? `<link rel="stylesheet" href="/fonts/greta.css">`
+  : `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Kufam:wght@400..800&display=swap" rel="stylesheet">`;
 const fmt = (n) => new Intl.NumberFormat("en-US").format(n);
 const MONTHS = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"];
 const day = (d) => { const [y, m, dd] = d.split("-").map(Number); return `${dd} ${MONTHS[m - 1]} ${y}`; };
@@ -19,8 +24,7 @@ export function layout({ path, title, desc, body, script = "", ld }) {
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${SITE}${path}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:url" content="${SITE}${path}"><meta property="og:locale" content="ar_IQ">
 <meta name="theme-color" content="#125c2d"><link rel="icon" href="/muamalati.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Kufam:wght@400..800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/site.css?v=1">
+${FONT}<link rel="stylesheet" href="/site.css?v=2">
 ${ld ? `<script type="application/ld+json">${jsonTag(ld)}</script>` : ""}</head><body>
 <a class="skip" href="#main">إلى المحتوى</a>
 <div class="disc">${DISCLAIMER}</div>

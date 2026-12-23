@@ -1,6 +1,6 @@
 :root{--green:#1b7f3f;--green-d:#125c2d;--green-s:#e9f4ed;--red:#c81e24;--ink:#17211b;--ink2:#4d5a52;--line:#dde4df;--bg:#f7f9f7;--card:#fff;--amber:#7a5200;--amber-s:#fff4d8;--r:14px}
 *{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;font-family:Kufam,Tahoma,sans-serif;color:var(--ink);background:var(--bg);line-height:1.75;font-size:16px}
+body{margin:0;font-family:"Greta Arabic",Kufam,Tahoma,sans-serif;color:var(--ink);background:var(--bg);line-height:1.75;font-size:16px}
 a{color:var(--green-d)}.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
 :focus-visible{outline:3px solid #7cc496;outline-offset:2px}
 .skip{position:absolute;inset-inline-start:-999px}.skip:focus{inset-inline-start:8px;top:8px;background:#fff;padding:8px;z-index:9}
