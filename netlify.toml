@@ -40,6 +40,10 @@
   [headers.values]
     Cache-Control = "public, max-age=86400"
 [[headers]]
+  for = "/samples/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+[[headers]]
   for = "/favicon*"
   [headers.values]
     Cache-Control = "public, max-age=86400"

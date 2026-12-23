@@ -88,13 +88,13 @@ ok(!!bj.users && Object.keys(bj).some((k) => k.startsWith("audit/")), "النس�
 const { pageResponse } = await import("../lib/pages.mjs"), { fileResponse, seed } = await import("../lib/content.mjs");
 const get = async (p) => { const x = await pageResponse(new Request("https://t.local" + p)); return { status: x.status, text: await x.text(), h: x.headers }; };
 const C = (op, b, c = admin) => call("/admin/content/" + op, b, c), docNow = async () => (await call("/admin/content", undefined, admin)).data.doc;
-let denied = 0; const OPSN = ["item", "discard", "unpublish", "delete-item", "move", "news", "delete-news", "settings", "restore", "file", "sync"];
+let denied = 0; const OPSN = ["help", "delete-help", "item", "discard", "unpublish", "delete-item", "move", "news", "delete-news", "settings", "restore", "file", "sync"];
 for (const c of ["", rep, "sid=fake"]) { for (const o of OPSN) if ([401, 403].includes((await C(o, {}, c)).status)) denied++; if ([401, 403].includes((await call("/admin/content", undefined, c)).status)) denied++; }
-ok(denied === 36, `الزائر وممثل المحافظة والجلسة المزورة ممنوعين من اللوحة (${denied}/36)`);
+ok(denied === 42, `الزائر وممثل المحافظة والجلسة المزورة ممنوعين من اللوحة (${denied}/42)`);
 ok((await api(new Request("https://t.local/api/admin/content/item", { method: "POST", headers: { cookie: admin }, body: "{}" }), {})).status === 403, "طلب من موقع ثاني (CSRF) مرفوض");
 ok((await get("/guide/open-pharmacy")).text.includes("عقد إيجار") && (await get("/")).status === 200, "الصفحات تشتغل قبل أول تعديل");
 const itm = async (id) => (await docNow()).items.find((i) => i.id === id);
-let it = await itm("expand-pharmacy"), data = { ...it.live, status: "confirm", docs: ["مستمسك تجريبي"], office: "النقابة", sources: [] };
+let it = await itm("expand-pharmacy"), data = { ...it.live, status: "confirm", docs: [{ text: "مستمسك تجريبي", help: "site-plan" }], office: "النقابة", sources: [] };
 ok((await C("item", { id: it.id, rev: it.rev, data, publish: true })).status === 400, "ما تنشر مستمسكات بدون مصدر");
 data.sources = [{ title: "مراجعة مباشرة للنقابة" }];
 ok((await C("item", { id: it.id, rev: it.rev, data, publish: false })).status === 200 && !(await get("/guide/expand-pharmacy")).text.includes("مستمسك تجريبي"), "المسودة ما تظهر للزوار");
@@ -126,6 +126,16 @@ ok((await get("/guide/open-pharmacy.html")).status === 301 && (await get("/guide
 ok((await call("/public")).data.grandTotal === 0 && (await call("/admin/users", undefined, admin)).data.users.length >= 1, "اللوحة ما لمست النتائج ولا الحسابات");
 const { cleanItem, checkPublishable } = await import("../lib/content.mjs"), sd = seed();
 ok(sd.items.every((i) => { const t = cleanItem(i.live, i.id, sd.categories); checkPublishable(t); return t.title === i.live.title && (t.docs || []).length === (i.live.docs || []).length && (t.forms || []).length === (i.live.forms || []).length; }), "المعاملات الـ17 الحالية تنفتح وتنحفظ باللوحة بدون نقص");
+
+let gp = (await get("/guide/expand-pharmacy")).text;
+ok(gp.includes('data-d="s-site-plan"') && gp.includes('data-d="w-site-plan"') && gp.includes("/samples/site-plan.png") && gp.includes("وليس نموذجاً رسمياً"), "زر «نموذج» وزر «شلون يصير؟» يظهرون عند المستمسك المربوط");
+let hp = (await docNow()).helps.find((x) => x.id === "site-plan");
+ok((await C("help", { ...hp, how: ["نقطة جديدة", x1] })).status === 200 && (gp = (await get("/guide/open-pharmacy")).text).includes("نقطة جديدة") && !gp.includes("<img src=x"), "تعديل الشرح يظهر بكل المعاملات");
+ok((await C("help", { isNew: true, title: "a", how: [], sample: "" })).status === 400 && (await C("help", { isNew: true, title: "a", how: ["b"], sample: "https://evil.example/x.png" })).status === 400, "شرح فارغ أو نموذج من موقع خارجي مرفوض");
+hp = (await docNow()).helps.find((x) => x.id === "site-plan"); await C("delete-help", { id: hp.id, rev: hp.rev }); gp = (await get("/guide/open-pharmacy")).text;
+ok(!gp.includes("s-site-plan") && gp.includes("لأقرب نقطة دالة"), "حذف الشرح يشيل الأزرار ويبقي المستمسك");
+await C("restore", { v: (await docNow()).log[0].v }); ok((await get("/guide/open-pharmacy")).text.includes("s-site-plan"), "استرجاع الشرح يرجع الأزرار");
+ok(sd.items.every((i) => (i.live.docs || []).every((d) => !d.help || sd.helps.some((x) => x.id === d.help))), "كل ربط يأشر على شرح موجود");
 
 // ---- pages ----
 await run("scripts/build.mjs"); await run("scripts/build.mjs", ".preview");

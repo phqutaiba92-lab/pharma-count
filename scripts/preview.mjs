@@ -5,7 +5,7 @@ import path from "node:path";
 import { parseSource } from "../lib/pharmacies.mjs";
 import { TRANSACTIONS } from "../data/guide.mjs";
 const D = ".preview/", rd = (f) => fs.readFile(D + f, "utf8");
-const MIME = { ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const MIME = { ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const b64 = async (u) => `data:${MIME[path.extname(u)]};base64,${(await fs.readFile(D + u.slice(1))).toString("base64")}`;
 const safe = (o) => JSON.stringify(o).replace(/</g, "\\u003c");
 const files = { "/": "index", "/guide": "guide", "/pharmacies": "pharmacies", "/updates": "updates", "/elections/25": "elections/25" };
@@ -15,7 +15,7 @@ for (const [p, f] of Object.entries(files)) {
   const h = await rd(f + ".html"), js = h.slice(h.indexOf("</footer>")).match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1] || "";
   pages[p] = { t: h.match(/<title>(.*?)<\/title>/)[1], m: h.match(/<main id="main">([\s\S]*?)<\/main>/)[1], js: js.replace('import{normalize as n}from"/search.js";', "const n=normalize;").replace("location.href=a.href", 'GO(a.getAttribute("href"))') };
 }
-for (const u of new Set(JSON.stringify(pages).match(/\/forms\/[\w-]+\.jpg/g))) assets[u] = await b64(u);
+for (const u of new Set(JSON.stringify(pages).match(/\/(?:forms|samples)\/[\w-]+\.(?:jpg|png)/g))) assets[u] = await b64(u);
 const shell = await rd("index.html");
 let css = await rd("site.css"), font = await rd("fonts/greta.css").catch(() => "");
 for (const [, u] of font.matchAll(/url\("([^"]+)"\)/g)) font = font.replace(u, await b64(u));
@@ -26,7 +26,7 @@ head = head.replaceAll("/muamalati.svg", await b64("/muamalati.svg")).replaceAll
 const app = `${(await rd("search.js")).replace(/^export /gm, "")}
 const PAGES=${safe(pages)},ASSETS=${safe(assets)},SNAP=${safe(snap)},main=document.getElementById("main");
 function GO(to){const [p,h]=to.split("#"),[u,q=""]=p.split("?");const g=PAGES[u];if(!g)return;document.title=g.t;
-main.innerHTML=g.m.replace(/\\/forms\\/[\\w-]+\\.jpg/g,x=>ASSETS[x]);
+main.innerHTML=g.m.replace(/\\/(?:forms|samples)\\/[\\w-]+\\.(?:jpg|png)/g,x=>ASSETS[x]);
 document.querySelectorAll("nav.main a").forEach(a=>{const r=a.getAttribute("href");(r==="/"?u==="/":u.startsWith(r))?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")});
 scrollTo(0,0);if(g.js)new Function("normalize","buildIndex","search","SNAP","QUERY","GO",g.js)(normalize,buildIndex,search,SNAP,q?"?"+q:"",GO)}
 document.addEventListener("click",e=>{const a=e.target.closest("a");if(!a)return;const h=a.getAttribute("href");if(h[0]==="#"){e.preventDefault();document.getElementById(h.slice(1))?.scrollIntoView();return}

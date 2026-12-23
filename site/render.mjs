@@ -18,7 +18,7 @@ export function layout({ path, title, desc, body, script = "", ld }) {
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${SITE}${path}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:url" content="${SITE}${path}"><meta property="og:locale" content="ar_IQ">
 <meta name="theme-color" content="#125c2d"><link rel="icon" href="/muamalati.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/site.css?v=3">
+<link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/site.css?v=4">
 ${ld ? `<script type="application/ld+json">${jsonTag(ld)}</script>` : ""}</head><body>
 <a class="skip" href="#main">إلى المحتوى</a>
 <div class="disc">${DISCLAIMER}</div>
@@ -57,25 +57,38 @@ document.addEventListener("click",e=>{if(!q.form.contains(e.target))s.hidden=tru
 export const guideIndex = (c) => layout({ path: "/guide", title: "كل معاملات الصيدلي | معاملاتي", desc: "قائمة معاملات نقابة صيادلة العراق: فتح ونقل الصيدلية، التجديد، التأييد، الانتماء، المذاخر والمكاتب العلمية.",
   body: `<div class="wrap"><h1 style="margin-top:22px">المعاملات</h1>${c.categories.map((k) => [k, c.transactions.filter((t) => t.cat === k.id)]).filter(([, l]) => l.length).map(([k, l]) => `<h2>${esc(k.title)}</h2><ul class="grid">${l.map(card).join("")}</ul>`).join("")}</div>` });
 
+const ICON = { img: '<path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="9" r="1.3"/>', how: '<circle cx="12" cy="12" r="9"/><path d="M9.3 9.5a2.8 2.8 0 1 1 4 2.5c-.9.5-1.3 1-1.3 2M12 17v.1"/>' };
+const icon = (k) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+const helpButtons = (h) => (h ? `<div class="hb noprint">${h.sample ? `<button type="button" data-d="s-${h.id}" aria-label="نموذج: ${esc(h.title)}">${icon("img")}نموذج</button>` : ""}${h.how.length ? `<button type="button" data-d="w-${h.id}" aria-label="شلون يصير؟ ${esc(h.title)}">${icon("how")}شلون يصير؟</button>` : ""}</div>` : "");
+const dialog = (id, title, body) => `<dialog id="${id}" aria-labelledby="${id}-t"><div class="dh"><h2 id="${id}-t">${esc(title)}</h2><button type="button" class="x" data-x aria-label="إغلاق">✕</button></div>${body}</dialog>`;
+const helpDialogs = (h) => {
+  const both = h.sample && h.how.length, pdf = h.sample?.endsWith(".pdf");
+  return (h.sample ? dialog("s-" + h.id, "نموذج: " + h.title, `<p class="note">${h.official ? "نموذج رسمي منشور من النقابة. تأكد منها إنه بعده معتمد." : "مثال توضيحي من موقعنا، وليس نموذجاً رسمياً."}</p>${pdf ? "" : `<img src="${esc(h.sample)}" alt="نموذج ${esc(h.title)}" loading="lazy">`}<div class="acts"><a class="btn line" href="${esc(h.sample)}" download>تنزيل</a>${both ? `<button type="button" class="btn" data-d="w-${h.id}">شلون يصير؟</button>` : ""}</div>`) : "")
+    + (h.how.length ? dialog("w-" + h.id, "شلون يصير؟ " + h.title, `<ol class="steps">${h.how.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><p class="muted">نصائح عامة من موقعنا. إذا طلبت النقابة شي مختلف، اعتمد كلامها.</p>${both ? `<div class="acts"><button type="button" class="btn" data-d="s-${h.id}">شوف النموذج</button></div>` : ""}`) : "");
+};
+
 export function guidePage(t, c, draft = false) {
   const st = t.status === "ok" ? `<div class="note ok"><b>مؤكدة.</b> تحققنا من هذه التعليمات بتاريخ ${day(t.checked)}.</div>` : t.status === "none" ? `<div class="note"><b>لم نجد تعليمات منشورة لهذه المعاملة.</b> راجع النقابة مباشرة لمعرفة الشروط والمستمسكات. سنضيفها هنا حال توفر مصدر رسمي.</div>`
     : t.status === "form" ? `<div class="note"><b>المنشور رسمياً هو نموذج الطلب، ويحتاج تأكيد.</b> لم نجد خطوات أو رسوماً منشورة. تأكد من النقابة قبل التقديم.</div>`
     : `<div class="note"><b>تحتاج تأكيد.</b> المعلومات من مصدر رسمي، لكنه قديم أو غير مؤرخ. تأكد من النقابة قبل التقديم.</div>`;
+  const helps = new Map((c.helps || []).filter((x) => t.docs?.some((d) => d.help === x.id)).map((x) => [x.id, x]));
   const sec = (h, x) => (x ? `<section class="panel" style="margin-top:12px"><h2>${h}</h2>${x}</section>` : "");
   return layout({ path: `/guide/${t.id}`, title: `${t.title}: المستمسكات والخطوات | معاملاتي`, desc: `${t.title} في نقابة صيادلة العراق. ${t.about}`.slice(0, 160),
     ld: { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["المعاملات", "/guide"], [t.title, `/guide/${t.id}`]].map(([name, u], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE + u })) },
     body: `<div class="wrap" style="max-width:780px"><p class="crumb"><a href="/guide">المعاملات</a> / ${esc(c.categories.find((k) => k.id === t.cat)?.title)}</p><h1>${esc(t.title)}</h1><p>${esc(t.about)}</p>${draft ? `<div class="note"><b>معاينة مسودة، غير منشورة.</b></div>` : ""}${st}
 <div class="acts"><button class="btn line" id="pr">طباعة أو حفظ PDF</button><button class="btn line" id="sh">مشاركة</button>${t.names ? `<a class="btn" href="/pharmacies">البحث عن اسم</a>` : ""}</div>
-${sec("المستمسكات المطلوبة", t.docs && `<ul class="check">${t.docs.map((d, i) => `<li><label><input type="checkbox" data-i="${i}"><span>${esc(d)}</span></label></li>`).join("")}</ul><p class="muted noprint" style="margin-top:8px">تأشيراتك محفوظة على هذا الجهاز فقط.</p>${t.docsNote ? `<p>${esc(t.docsNote)}</p>` : ""}`)}
+${sec("المستمسكات المطلوبة", t.docs && `<ul class="check">${t.docs.map((d, i) => `<li><label><input type="checkbox" data-i="${i}"><span>${esc(d.text)}</span></label>${helpButtons(helps.get(d.help))}</li>`).join("")}</ul><p class="muted noprint" style="margin-top:8px">تأشيراتك محفوظة على هذا الجهاز فقط.</p>${t.docsNote ? `<p>${esc(t.docsNote)}</p>` : ""}`)}
 ${sec("الخطوات بالترتيب", t.steps && `<ol class="steps">${t.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>`)}
 ${sec("نصوص قانونية ذات صلة", t.legal && `<ul class="list">${t.legal.map((s) => `<li>${esc(s)}</li>`).join("")}</ul><p class="muted">نصوص منقولة للاطلاع بتاريخها، وقد تكون صدرت بعدها تعديلات أو ضوابط أحدث.</p>`)}
 ${sec("الرسوم والجهة", `<dl class="facts"><dt>الرسوم</dt><dd>${esc(t.fees || "لم نجد رسوماً منشورة")}</dd><dt>الجهة</dt><dd>${esc(t.office || "نقابة صيادلة العراق")}</dd>${t.online ? `<dt>إلكترونياً</dt><dd><a href="${esc(t.online.url)}" target="_blank" rel="noopener">${esc(t.online.title)}</a></dd>` : ""}</dl>`)}
 ${sec("النماذج الرسمية", t.forms && `<div class="forms">${t.forms.map((f) => `<a href="${esc(f.file)}" download>${f.file.endsWith(".pdf") ? `<span class="pdf">PDF</span>` : `<img src="${esc(f.file)}" alt="" loading="lazy">`}تنزيل: ${esc(f.title)}</a>`).join("")}</div>`)}
 ${sec("أسئلة شائعة", t.faq && t.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join(""))}
-${sec("المصدر", (t.sources.length ? `<ul class="list">${t.sources.map((s) => `<li>${s.url ? `<a href="${esc(s.url)}"${ext(s.url)}>${esc(s.title)}</a>` : esc(s.title)}<div class="muted">${s.date ? "تاريخ التعليمات: " + day(s.date) : "بدون تاريخ منشور"}</div></li>`).join("")}</ul>` : "<p>لا يوجد مصدر رسمي منشور حالياً.</p>") + (t.checked ? `<p class="muted">آخر تحقق منا: ${day(t.checked)}</p>` : ""))}</div>`,
+${sec("المصدر", (t.sources.length ? `<ul class="list">${t.sources.map((s) => `<li>${s.url ? `<a href="${esc(s.url)}"${ext(s.url)}>${esc(s.title)}</a>` : esc(s.title)}<div class="muted">${s.date ? "تاريخ التعليمات: " + day(s.date) : "بدون تاريخ منشور"}</div></li>`).join("")}</ul>` : "<p>لا يوجد مصدر رسمي منشور حالياً.</p>") + (t.checked ? `<p class="muted">آخر تحقق منا: ${day(t.checked)}</p>` : ""))}${[...helps.values()].map(helpDialogs).join("")}</div>`,
     script: `<script>(()=>{const K="ck:${t.id}",b=[...document.querySelectorAll("[data-i]")];let s=[];try{s=JSON.parse(localStorage.getItem(K))||[]}catch{}
 b.forEach((x,i)=>{x.checked=s.includes(i);x.onchange=()=>{try{localStorage.setItem(K,JSON.stringify(b.flatMap((y,j)=>y.checked?[j]:[])))}catch{}}});
-document.getElementById("pr").onclick=()=>print();const h=document.getElementById("sh");h.onclick=async()=>{try{if(navigator.share)await navigator.share({title:document.title,url:location.href});else{await navigator.clipboard.writeText(location.href);h.textContent="تم نسخ الرابط"}}catch{}}})()</script>` });
+document.getElementById("pr").onclick=()=>print();
+const M=document.getElementById("main");M.querySelectorAll("[data-d]").forEach(x=>x.onclick=()=>{x.closest("dialog")?.close();const d=document.getElementById(x.dataset.d);d.showModal();d.scrollTop=0});
+M.querySelectorAll("dialog").forEach(d=>d.onclick=e=>{if(e.target===d||e.target.closest("[data-x]"))d.close()});const h=document.getElementById("sh");h.onclick=async()=>{try{if(navigator.share)await navigator.share({title:document.title,url:location.href});else{await navigator.clipboard.writeText(location.href);h.textContent="تم نسخ الرابط"}}catch{}}})()</script>` });
 }
 
 export const updatesPage = (c) => layout({ path: "/updates", title: "آخر التعليمات والتحديثات | معاملاتي", desc: "آخر التعليمات والتحديثات التي تخص معاملات الصيادلة في العراق.", body: `<div class="wrap" style="max-width:780px"><h1 style="margin-top:22px">آخر التعليمات والتحديثات</h1><section class="panel">${updates(c.updates)}</section></div>` });
