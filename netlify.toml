@@ -1,5 +1,6 @@
 [build]
-  publish = "public"
+  command = "npm run build"
+  publish = "dist"
   functions = "netlify/functions"
 
 [functions]
@@ -35,3 +36,9 @@
   for = "/favicon*"
   [headers.values]
     Cache-Control = "public, max-age=86400"
+
+# old address of the live results
+[[redirects]]
+  from = "/elections"
+  to = "/elections/25"
+  status = 302

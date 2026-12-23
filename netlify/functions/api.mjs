@@ -6,6 +6,13 @@ import {
 } from "../../lib/core.mjs";
 import { PROVINCES } from "../../lib/config.mjs";
 
+// Results of session 25 are final: numbers and candidate names are read-only for everyone.
+// Accounts and logs stay untouched. Only the automated tests turn this off.
+const electionLocked = () => process.env.ELECTION_LOCK !== "off";
+function requireUnlocked() {
+  if (electionLocked()) throw new HttpError(423, "locked_final", "النتائج نهائية ومؤرشفة، ولا يمكن تعديلها");
+}
+
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), {
     status,
@@ -79,6 +86,7 @@ export default async (req, context) => {
         return json(await provinceVotes(province));
       }
       if (m === "POST") {
+        requireUnlocked();
         const b = await body(req);
         if (s.role === "admin") province = b.province;
         else {
@@ -103,6 +111,7 @@ export default async (req, context) => {
         return json(await setDisabled(s, mm[1], mm[2] === "disable"));
       }
       if (m === "POST" && path === "/admin/candidates") {
+        requireUnlocked();
         const b = await body(req);
         return json(await renameCandidates(s, b.names || {}));
       }
@@ -121,7 +130,7 @@ export default async (req, context) => {
   } catch (e) {
     if (e instanceof HttpError) return json({ error: e.code, message: e.message, ...(e.extra || {}) }, e.status);
     console.error(e);
-    return json({ error: "server", message: "خطأ في الخادم، أعد المحاولة", detail: String(e?.message || e).slice(0, 200) }, 500);
+    return json({ error: "server", message: "خطأ في الخادم، أعد المحاولة" }, 500);
   }
 };
 

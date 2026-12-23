@@ -3,8 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node tests/dev-server.mjs",
-    "test": "node tests/run-tests.mjs"
+    "build": "node scripts/build.mjs",
+    "dev": "npm run build && node tests/dev-server.mjs",
+    "test": "node tests/run-tests.mjs",
+    "test:site": "node tests/site-tests.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.15"

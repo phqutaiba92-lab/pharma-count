@@ -20,4 +20,5 @@ if ! $NL env:get ADMIN_PASSWORD 2>/dev/null | grep -q .; then
   echo "كلمة مرور الأدمن:  $AP"
   echo "==========================================================="; echo
 fi
-$NL deploy --prod --dir public --functions netlify/functions
+npm run build
+$NL deploy --prod --dir dist --functions netlify/functions

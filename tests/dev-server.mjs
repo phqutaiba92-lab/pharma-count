@@ -30,7 +30,8 @@ process.env.ADMIN_USERNAME ??= "admin";
 process.env.ADMIN_PASSWORD ??= "local-admin-pass-123";
 
 const { default: api } = await import("../netlify/functions/api.mjs");
-const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".jpg": "image/jpeg", ".png": "image/png" };
+const { default: pharmacies } = await import("../netlify/functions/pharmacies.mjs");
+const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".xml": "application/xml", ".txt": "text/plain" };
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
@@ -43,8 +44,14 @@ http.createServer(async (req, res) => {
     res.end(Buffer.from(await r.arrayBuffer()));
     return;
   }
-  let f = path.join(ROOT, "public", url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname));
-  if (!f.startsWith(path.join(ROOT, "public"))) { res.writeHead(403); return res.end(); }
+  if (url.pathname === "/data/pharmacies.json") {
+    const r = await pharmacies();
+    res.writeHead(r.status, Object.fromEntries(r.headers));
+    return res.end(Buffer.from(await r.arrayBuffer()));
+  }
+  let f = path.join(ROOT, "dist", url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname));
+  if (!path.extname(f)) f += ".html"; // same as Netlify's pretty URLs
+  if (!f.startsWith(path.join(ROOT, "dist"))) { res.writeHead(403); return res.end(); }
   try {
     const data = await fs.readFile(f);
     res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" });
